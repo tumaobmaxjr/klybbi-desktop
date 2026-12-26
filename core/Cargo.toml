@@ -1,0 +1,10 @@
+[package]
+name = "klybbi-core"
+description = "Sound mixing and key tracking. No Windows code, so it can be tested anywhere."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+publish.workspace = true
+
+[lints]
+workspace = true

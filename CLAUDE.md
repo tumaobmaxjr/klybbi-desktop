@@ -1,0 +1,59 @@
+# Klybbi desktop
+
+A Windows background app that plays a mechanical switch sound on every key press, in any program. Written in Rust. `PLAN.md` is the full plan. Read the section you need, not all of it.
+
+## Structure
+
+- `core/`: mixing, key tracking, later profiles and sound design. No Windows code.
+- `engine/`: always running. Listens to keys and plays sound. No internet code.
+- `panel/`: starts at milestone 6. The only part that may go online, and only to check for updates.
+- `profiles/`: built-in sounds. Each one is listed in `CREDITS.md` with its license.
+
+## Checks
+
+Run before every commit. The `check` skill does this and fixes failures.
+
+```bash
+cargo fmt --check
+cargo clippy --all-targets -- -D warnings
+cargo nextest run
+cargo deny check
+```
+
+## Rules that must not be broken
+
+1. The audio callback never loads files, allocates memory or waits on a lock.
+2. Key presses are never written to disk, logged or sent over a network. The engine has no internet code at all.
+3. All sounds are loaded into memory before they are needed.
+4. `core/` contains no Windows code.
+
+Rule 2 includes debug prints, error messages, panics and test output: none of them may show which key was pressed.
+
+## Reliability rules
+
+1. Raw Input only, never a keyboard hook.
+2. No delay after a break. Keep the audio output ready while the PC is in use, and release it when the user is away so the PC can sleep.
+3. Late sounds are dropped, never played in a burst afterwards.
+4. Use key positions, not letters.
+5. Every key has a sound. An unknown key uses the default sound.
+6. Audio changes such as unplugged headphones or sleep must never need a restart.
+7. Bluetooth is slow, so let the user pick another output and explain the delay.
+8. Save settings in a way that survives a crash, and keep a backup of the last working settings.
+9. A limiter keeps the total volume under a fixed level. At most 32 sounds at the same time.
+10. Uninstalling never deletes sounds the user made. They live in `Documents\Klybbi Sounds`.
+
+## Git
+
+- `main` holds released versions only. `develop` holds finished tasks. No direct commits or force-pushes to either.
+- One branch per task from `develop`: `feat/...`, `fix/...`, `chore/...`, `docs/...`. Squash and merge into `develop` through a pull request.
+- `hotfix/...` starts from `main`, and `main` is merged back into `develop` right away.
+- Releases go from `develop` to `main` with a normal merge commit, then a tag such as `v1.0.0`.
+- Commit messages start with `feat:`, `fix:`, `chore:` or `docs:`.
+- Never merge into `main`, tag or publish a release without asking first.
+- Never commit passwords, keys, `.env` files or long raw recordings.
+
+## Sounds
+
+- Check the license on the original page before adding a recording, and add it to `CREDITS.md` in the same commit.
+- WAV format: 48 kHz, 16-bit, mono, no silence at the start.
+- Use our own switch names. Brand names appear only in "recorded from".

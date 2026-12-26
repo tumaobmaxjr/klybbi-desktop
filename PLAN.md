@@ -1,7 +1,7 @@
 # Klybbi: Project Plan
 
 **Name:** Klybbi (say "KLIB-ee"). Decided on December 26, 2026. The official trademark check is still to do (section 13).
-**Status:** planning, no code written yet
+**Status:** building, milestones 0 to 2
 **Business model:** free first. Klybbi 1.0 is completely free, with nothing locked and an optional **Support** button. Pro may come later, only with new things (section 18).
 **Where to get it:** our own website, not the Microsoft Store. No signing certificate for now, because there is no budget for one (section 18).
 **Platform:** Windows desktop app (Rust) for Windows 11 and Windows 10 22H2, 64-bit, plus a supporting web app in its own repo
@@ -521,7 +521,7 @@ volume_percent = 10
 
 ### Test first: do people want this?
 
-Do this before milestone 0. It is a small test, not the real product.
+**Skipped, decided on December 26, 2026.** We start at milestone 0 instead. The steps below stay only as a record. The Design sliders and **Copy link** on the website are built at milestone 5, and people compare Stereo and 3D at milestone 11.
 
 1. Write a rough version of the sound design code. If the trademark check isn't done yet, use a plain title such as "Design a keyboard sound".
 2. Put it on one simple web page: a keyboard to type on, the Design sliders, a **Stereo / 3D** button and a **Copy link** button. No prices. The browser's built-in 3D sound is good enough for this test.
@@ -724,7 +724,7 @@ Read each one's `SKILL.md` and scripts before installing. None have been tested 
 | The two repos drift apart | Same test zips in both, and `format_version` checked on load |
 | Custom sounds are bad files | Check on import, limit length and size, show a clear message |
 | Unfinished work reaches users | `main` holds only released versions, and only `main` goes live |
-| Too many free rivals, some with 28 to 201 sounds | Do the early demo test first, and stop if people don't clearly prefer ours |
+| Too many free rivals, some with 28 to 201 sounds | The early demo test was skipped, so share the private build around milestone 8 and listen to what people say |
 | A recording's license turns out to be wrong | Check the original page, keep proof in `CREDITS.md`, and be able to remove a switch quickly |
 | Too similar to existing apps | Easier design, better sound, share by link and a simple look. Other apps also have typing pets, so the mascot must be clearly our own. |
 | 3D sound feels strange to some people | Stereo stays the default, and the effect is kept gentle |
