@@ -7,7 +7,7 @@ use windows::Win32::Media::Audio::{
     AUDCLNT_E_ENGINE_PERIODICITY_LOCKED, AUDCLNT_SHAREMODE_SHARED,
     AUDCLNT_STREAMFLAGS_AUTOCONVERTPCM, AUDCLNT_STREAMFLAGS_EVENTCALLBACK,
     AUDCLNT_STREAMFLAGS_SRC_DEFAULT_QUALITY, AUDCLNT_STREAMOPTIONS_RAW, AudioCategory_Other,
-    AudioClientProperties, IAudioClient3, IAudioRenderClient, IMMDeviceEnumerator,
+    AudioClientProperties, IAudioClient3, IAudioRenderClient, IMMDevice, IMMDeviceEnumerator,
     MMDeviceEnumerator, WAVEFORMATEX, WAVEFORMATEXTENSIBLE, eConsole, eRender,
 };
 use windows::Win32::Media::KernelStreaming::WAVE_FORMAT_EXTENSIBLE;
@@ -19,15 +19,18 @@ use windows::core::Owned;
 /// Longer than any audio step. No signal for this long means the device is gone.
 const NO_SIGNAL_MS: u32 = 2_000;
 
+/// How many extra streams there are for sounds that start in the middle of a step.
+const EXTRA_LANES: usize = 2;
+
+/// The default speakers, with several streams ("lanes") that Windows plays together.
+///
+/// Windows takes sound in steps, and what was written can't be changed. The main lane
+/// is written at the start of each step, which leaves the most time on a busy PC. A key
+/// pressed later in that step starts in an empty extra lane, so it doesn't have to wait
+/// for the next step.
 pub struct Output {
-    client: IAudioClient3,
-    speaker: IAudioRenderClient,
-    ready: Owned<HANDLE>,
-    channels: usize,
-    /// Windows asks for more sound every `step` samples.
-    step: u32,
-    /// How many samples to keep waiting in the buffer. Fewer means less delay.
-    lead: u32,
+    /// The first one is the main lane.
+    lanes: Vec<Lane>,
 }
 
 impl Output {
@@ -42,6 +45,75 @@ impl Output {
         // SAFETY: `devices` is a valid COM object.
         let device = unsafe { devices.GetDefaultAudioEndpoint(eRender, eConsole) }
             .context("no speakers or headphones found")?;
+        let main = Lane::open(&device)?;
+        // With a longer lead, lanes would play at different times. Those steps are short anyway.
+        let extra = if main.lead == main.step {
+            EXTRA_LANES
+        } else {
+            0
+        };
+        let mut lanes = vec![main];
+        for _ in 0..extra {
+            lanes.push(Lane::open(&device)?);
+        }
+        Ok(Self { lanes })
+    }
+
+    pub fn channels(&self) -> usize {
+        self.lanes[0].channels
+    }
+
+    pub fn lanes(&self) -> usize {
+        self.lanes.len()
+    }
+
+    /// How often Windows takes sound, in nanoseconds.
+    pub fn step_ns(&self) -> u64 {
+        u64::from(self.lanes[0].step) * 1_000_000_000 / u64::from(SAMPLE_RATE)
+    }
+
+    /// Waits until a new step starts or `wake` is set.
+    pub fn wait(&self, wake: &Wake) -> Result<()> {
+        // SAFETY: both events are valid for as long as they are borrowed here.
+        let signal = unsafe {
+            WaitForMultipleObjects(&[*self.lanes[0].ready, *wake.0], false, NO_SIGNAL_MS)
+        };
+        if signal == WAIT_TIMEOUT || signal == WAIT_FAILED {
+            bail!("the audio device stopped responding");
+        }
+        Ok(())
+    }
+
+    /// Whether Windows took everything that was written to this lane.
+    pub fn is_empty(&self, lane: usize) -> Result<bool> {
+        Ok(self.lanes[lane].waiting()? == 0)
+    }
+
+    /// Whether this lane can be written now.
+    pub fn has_room(&self, lane: usize) -> Result<bool> {
+        Ok(self.lanes[lane].waiting()? < self.lanes[lane].lead)
+    }
+
+    /// Lets `fill` write the next step of this lane.
+    pub fn write(&self, lane: usize, fill: impl FnOnce(&mut [f32])) -> Result<()> {
+        self.lanes[lane].write(fill)
+    }
+}
+
+/// One stream to the speakers.
+struct Lane {
+    client: IAudioClient3,
+    speaker: IAudioRenderClient,
+    ready: Owned<HANDLE>,
+    channels: usize,
+    /// Windows takes this many samples at a time.
+    step: u32,
+    /// How many samples to keep waiting in the buffer. Fewer means less delay.
+    lead: u32,
+}
+
+impl Lane {
+    fn open(device: &IMMDevice) -> Result<Self> {
         let activate = || -> Result<IAudioClient3> {
             // SAFETY: `device` is a valid COM object.
             let client: IAudioClient3 = unsafe { device.Activate(CLSCTX_ALL, None) }
@@ -80,37 +152,24 @@ impl Output {
         }
     }
 
-    pub fn channels(&self) -> usize {
-        self.channels
+    /// How many samples Windows hasn't taken yet.
+    fn waiting(&self) -> Result<u32> {
+        // SAFETY: the stream is running.
+        Ok(unsafe { self.client.GetCurrentPadding()? })
     }
 
-    pub fn step_ms(&self) -> f64 {
-        f64::from(self.step) * 1_000.0 / f64::from(SAMPLE_RATE)
-    }
-
-    /// Waits until Windows is ready for more sound or `wake` is set, then writes a step.
-    ///
-    /// `fill` returns `false` to write nothing. Then the buffer stays empty, so the next
-    /// key doesn't have to wait behind a step of silence.
-    pub fn write(&mut self, wake: &Wake, fill: impl FnOnce(&mut [f32]) -> bool) -> Result<()> {
-        // SAFETY: both events are valid for as long as they are borrowed here.
-        let signal =
-            unsafe { WaitForMultipleObjects(&[*self.ready, *wake.0], false, NO_SIGNAL_MS) };
-        if signal == WAIT_TIMEOUT || signal == WAIT_FAILED {
-            bail!("the audio device stopped responding");
+    fn write(&self, fill: impl FnOnce(&mut [f32])) -> Result<()> {
+        let frames = self.lead.saturating_sub(self.waiting()?);
+        if frames == 0 {
+            return Ok(());
         }
         // SAFETY: the stream is running, so its buffer can be asked for and handed back.
         // Windows gives room for `frames` frames of `channels` 32-bit floats each.
         unsafe {
-            let frames = self.lead.saturating_sub(self.client.GetCurrentPadding()?);
-            if frames == 0 {
-                return Ok(());
-            }
             let buffer = self.speaker.GetBuffer(frames)?.cast::<f32>();
             let length = frames as usize * self.channels;
-            let filled = fill(std::slice::from_raw_parts_mut(buffer, length));
-            self.speaker
-                .ReleaseBuffer(if filled { frames } else { 0 }, 0)?;
+            fill(std::slice::from_raw_parts_mut(buffer, length));
+            self.speaker.ReleaseBuffer(frames, 0)?;
         }
         Ok(())
     }
