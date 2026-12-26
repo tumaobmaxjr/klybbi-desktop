@@ -470,7 +470,7 @@ The groups are a first guess. Set them by listening.
 - The Design sliders and **Copy link** from the test demo stay on the site. Anyone can make and share a sound for free, and using it in every app needs Klybbi.
 - The on-screen keys can also be tapped on phones.
 - A shared link opens the same page with that sound ready to play.
-- Add a short FAQ: is it safe, does it work with Bluetooth, does it work in games, is it really free, and how to remove it.
+- Add a short FAQ: is it safe, does it work with Bluetooth, does it work in games, why it is silent in apps that run as administrator, is it really free, and how to remove it.
 - Respect the visitor's reduced-motion setting, and include a mute button.
 - Next to the button, show "Free. No account, no ads." Add the privacy rule and links to Privacy and Terms.
 - Put Privacy and Terms links in the footer of every page.
@@ -709,7 +709,7 @@ Read each one's `SKILL.md` and scripts before installing. None have been tested 
 
 | Risk | Response |
 |---|---|
-| Admin apps may not pass key presses | Test at milestone 2 and document the limit |
+| Klybbi is silent while an app that runs as administrator is in front | Confirmed at milestone 2 with Notepad. Windows blocks it for every normal app, so say it in the FAQ. The sound comes back in the next normal window. |
 | Windows shows "Windows protected your PC" | Accepted for now. Explain it beside the download button, and look at free signing for open source apps (section 18). |
 | Smart App Control on some Windows 11 PCs blocks the app, with no "Run anyway" button | Say so on the download page, before people try. Count how often it happens in the beta. |
 | Antivirus flags the app | No keyboard hook, scan every release on VirusTotal, and report wrong warnings to Microsoft and the antivirus maker for free |
