@@ -25,7 +25,7 @@ const PRESSES: u64 = 60;
 
 /// A sound has started when it reaches this part of the loudest level heard. The end of
 /// the last sound is quieter than this, so overlapping sounds can be measured too.
-const START_LEVEL: f32 = 0.5;
+const START_LEVEL: f32 = 0.4;
 
 fn main() -> Result<()> {
     let gap_ms = std::env::args().nth(1).map_or(Ok(220), |gap| gap.parse())?;

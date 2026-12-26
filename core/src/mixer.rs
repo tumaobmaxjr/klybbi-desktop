@@ -1,14 +1,11 @@
-use crate::Sound;
+use crate::limiter::Limiter;
+use crate::{Hit, Switch};
+use std::sync::Arc;
 
 /// The most sounds that can play at the same time.
 pub const MAX_VOICES: usize = 32;
 
-/// The output never goes over this level, however many keys are pressed.
-///
-/// This is a plain cut-off for now. Milestone 3 replaces it with a limiter.
-pub const CEILING: f32 = 0.8;
-
-/// The longest step that is kept under `CEILING` across lanes: 100 ms.
+/// The longest step that is limited across lanes: 100 ms.
 const LONGEST_STEP: usize = crate::SAMPLE_RATE as usize / 10;
 
 /// The lane that every sound continues in. See [`Mixer`].
@@ -19,39 +16,57 @@ const MAIN: usize = 0;
 ///
 /// Sound is made in steps. The main lane is written at the start of each step. A
 /// sound that starts later in the step can't be added there any more, so it starts
-/// in another lane and moves to the main lane for the next step.
+/// in another lane and moves to the main lane for the next step. All lanes together
+/// always sound exactly as if everything had been in the main lane.
 #[derive(Debug)]
 pub struct Mixer {
-    sound: Sound,
+    switch: Arc<Switch>,
     voices: [Option<Voice>; MAX_VOICES],
+    limiter: Limiter,
+    /// The limiter as it was at the start of this step.
+    limiter_before: Limiter,
     /// What all lanes together play in this step.
-    total: Box<[f32]>,
+    step: Box<[Total]>,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq)]
 struct Voice {
-    position: usize,
+    hit: Hit,
+    position: f64,
     lane: usize,
 }
 
+#[derive(Debug, Clone, Copy, Default)]
+struct Total {
+    before_limiter: f32,
+    written: f32,
+}
+
 impl Mixer {
-    pub fn new(sound: Sound) -> Self {
+    pub fn new(switch: Arc<Switch>) -> Self {
         Self {
-            sound,
+            switch,
             voices: [None; MAX_VOICES],
-            total: vec![0.0; LONGEST_STEP].into(),
+            limiter: Limiter::default(),
+            limiter_before: Limiter::default(),
+            step: vec![Total::default(); LONGEST_STEP].into(),
         }
     }
 
-    /// Starts the sound at the next `render` of this lane. When all voices are busy,
-    /// the one closest to its end is replaced.
-    pub fn play(&mut self, lane: usize) {
+    /// Starts a sound at the next `render` of this lane. When all voices are busy,
+    /// the one that has played the longest is replaced.
+    pub fn play(&mut self, lane: usize, hit: Hit) {
+        let played = |voice: &Option<Voice>| voice.map_or(f64::INFINITY, |voice| voice.position);
         let voice = self
             .voices
             .iter_mut()
-            .max_by_key(|voice| voice.map_or(usize::MAX, |voice| voice.position));
+            .max_by(|a, b| played(a).total_cmp(&played(b)));
         if let Some(voice) = voice {
-            *voice = Some(Voice { position: 0, lane });
+            *voice = Some(Voice {
+                hit,
+                position: 0.0,
+                lane,
+            });
         }
     }
 
@@ -68,28 +83,43 @@ impl Mixer {
     /// Render the main lane first in each step.
     pub fn render(&mut self, lane: usize, out: &mut [f32], channels: usize) {
         if lane == MAIN {
-            self.total.fill(0.0);
+            self.step.fill(Total::default());
+            self.limiter_before = self.limiter;
         }
+        // The other lanes go through the whole step again, now with the new sounds,
+        // and write only the difference.
+        self.limiter = self.limiter_before;
         for (index, frame) in out.chunks_mut(channels.max(1)).enumerate() {
-            let mut mix = 0.0;
-            for slot in &mut self.voices {
-                if let Some(voice) = slot
-                    && voice.lane == lane
-                {
-                    if let Some(sample) = self.sound.samples().get(voice.position) {
-                        mix += sample;
-                        voice.position += 1;
-                    } else {
-                        *slot = None;
-                    }
-                }
-            }
-            let mut nothing = 0.0;
-            let total = self.total.get_mut(index).unwrap_or(&mut nothing);
-            let new_total = (*total + mix).clamp(-CEILING, CEILING);
-            frame.fill(new_total - *total);
-            *total = new_total;
+            let mix = self.next_sample(lane);
+            let mut unused = Total::default();
+            let total = self.step.get_mut(index).unwrap_or(&mut unused);
+            total.before_limiter += mix;
+            let level = self.limiter.next(total.before_limiter);
+            frame.fill(level - total.written);
+            total.written = level;
         }
+        if self.is_silent() {
+            self.limiter = Limiter::default();
+        }
+    }
+
+    fn next_sample(&mut self, lane: usize) -> f32 {
+        let mut mix = 0.0;
+        for slot in &mut self.voices {
+            let Some(voice) = slot else { continue };
+            if voice.lane != lane {
+                continue;
+            }
+            match self.switch.sounds().get(voice.hit.sound) {
+                Some(sound) if voice.position < sound.samples().len() as f64 => {
+                    mix += sound.at(voice.position) * voice.hit.volume;
+                    // Never stands still, so every sound ends.
+                    voice.position += f64::from(voice.hit.speed.max(0.1));
+                }
+                _ => *slot = None,
+            }
+        }
+        mix
     }
 
     pub fn is_silent(&self) -> bool {
@@ -100,36 +130,34 @@ impl Mixer {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use std::io::Cursor;
+    use crate::limiter::CEILING;
+    use crate::{KeyKind, Motion, Sound};
 
-    fn mixer(samples: &[i16]) -> Mixer {
-        let spec = hound::WavSpec {
-            channels: 1,
-            sample_rate: crate::SAMPLE_RATE,
-            bits_per_sample: 16,
-            sample_format: hound::SampleFormat::Int,
-        };
-        let mut bytes = Cursor::new(Vec::new());
-        let mut writer = hound::WavWriter::new(&mut bytes, spec).unwrap();
-        for sample in samples {
-            writer.write_sample(*sample).unwrap();
-        }
-        writer.finalize().unwrap();
-        Mixer::new(Sound::from_wav(&bytes.into_inner()).unwrap())
+    const HIT: Hit = Hit {
+        sound: 0,
+        speed: 1.0,
+        volume: 1.0,
+    };
+
+    fn mixer(samples: &[f32]) -> Mixer {
+        let mut switch = Switch::default();
+        let sound = Sound::from_samples(samples.to_vec());
+        switch.add(KeyKind::Normal, Motion::Down, [sound]);
+        Mixer::new(Arc::new(switch))
     }
 
     #[test]
     fn silent_until_a_key_is_pressed() {
         let mut out = [9.0; 8];
-        mixer(&[8_192; 4]).render(MAIN, &mut out, 2);
+        mixer(&[0.25; 4]).render(MAIN, &mut out, 2);
         assert_eq!(out, [0.0; 8]);
     }
 
     #[test]
     fn plays_once_on_every_channel_then_stops() {
-        let mut mixer = mixer(&[8_192, 16_384]);
+        let mut mixer = mixer(&[0.25, 0.5]);
         let mut out = [9.0; 8];
-        mixer.play(MAIN);
+        mixer.play(MAIN, HIT);
         mixer.render(MAIN, &mut out, 2);
         assert_eq!(out, [0.25, 0.25, 0.5, 0.5, 0.0, 0.0, 0.0, 0.0]);
         assert!(mixer.is_silent());
@@ -137,67 +165,59 @@ mod tests {
 
     #[test]
     fn a_new_key_does_not_cut_off_the_last_one() {
-        let mut mixer = mixer(&[8_192; 4]);
+        let mut mixer = mixer(&[0.25; 4]);
         let (mut first, mut second) = ([0.0; 2], [0.0; 4]);
-        mixer.play(MAIN);
+        mixer.play(MAIN, HIT);
         mixer.render(MAIN, &mut first, 1);
-        mixer.play(MAIN);
+        mixer.play(MAIN, HIT);
         mixer.render(MAIN, &mut second, 1);
         assert_eq!(second, [0.5, 0.5, 0.25, 0.25]);
     }
 
     #[test]
+    fn volume_and_speed_change_the_sound() {
+        let mut mixer = mixer(&[0.4; 100]);
+        let mut out = [0.0; 100];
+        let hit = Hit {
+            speed: 2.0,
+            volume: 0.5,
+            ..HIT
+        };
+        mixer.play(MAIN, hit);
+        mixer.render(MAIN, &mut out, 1);
+        assert!(out[1..49].iter().all(|sample| (sample - 0.2).abs() < 1e-6));
+        assert!(out[50..].iter().all(|sample| *sample == 0.0));
+    }
+
+    #[test]
     fn many_keys_at_once_stay_under_the_ceiling() {
-        let mut mixer = mixer(&[32_767, -32_768, 32_767]);
+        let mut mixer = mixer(&[1.0, -1.0, 0.7]);
         for _ in 0..200 {
-            mixer.play(MAIN);
+            mixer.play(MAIN, HIT);
         }
         let mut out = [0.0; 3];
         mixer.render(MAIN, &mut out, 1);
-        assert_eq!(out, [CEILING, -CEILING, CEILING]);
+        assert!(out.iter().all(|sample| sample.abs() <= CEILING));
+        assert_eq!(out[..2], [CEILING, -CEILING]);
     }
 
     #[test]
-    fn when_full_the_voice_closest_to_its_end_is_replaced() {
-        let mut mixer = mixer(&[327; 100]);
-        mixer.play(MAIN);
+    fn when_full_the_oldest_voice_is_replaced() {
+        let mut mixer = mixer(&[0.01; 100]);
+        mixer.play(MAIN, HIT);
         mixer.render(MAIN, &mut [0.0; 50], 1);
         for _ in 0..MAX_VOICES {
-            mixer.play(MAIN);
+            mixer.play(MAIN, HIT);
         }
-        assert!(
-            mixer
-                .voices
-                .iter()
-                .flatten()
-                .all(|voice| voice.position == 0)
-        );
-    }
-
-    #[test]
-    fn a_sound_that_starts_in_another_lane_continues_without_a_break() {
-        let samples = [1_000, 2_000, 3_000, 4_000, 5_000, 6_000];
-        let mut expected = [0.0; 6];
-        let mut normal = mixer(&samples);
-        normal.play(MAIN);
-        normal.render(MAIN, &mut expected, 1);
-
-        let mut mixer = mixer(&samples);
-        let (mut main, mut late, mut next) = ([0.0; 2], [0.0; 2], [0.0; 4]);
-        mixer.render(MAIN, &mut main, 1);
-        mixer.play(1);
-        mixer.render(1, &mut late, 1);
-        mixer.move_to_main(1);
-        mixer.render(MAIN, &mut next, 1);
-        assert_eq!(main, [0.0; 2]);
-        assert_eq!([&late[..], &next[..]].concat(), expected);
+        let mut voices = mixer.voices.iter().flatten();
+        assert!(voices.all(|voice| voice.position == 0.0));
     }
 
     #[test]
     fn a_sound_waits_until_its_lane_was_played() {
-        let mut mixer = mixer(&[8_192, 16_384]);
+        let mut mixer = mixer(&[0.25, 0.5]);
         let mut out = [0.0; 1];
-        mixer.play(1);
+        mixer.play(1, HIT);
         mixer.render(1, &mut out, 1);
         mixer.render(MAIN, &mut out, 1);
         assert_eq!(out, [0.0]);
@@ -206,16 +226,40 @@ mod tests {
         assert_eq!(out, [0.5]);
     }
 
+    /// Plays the same loud typing twice: all in the main lane, and with new sounds
+    /// spread over three lanes. Both must sound the same.
     #[test]
-    fn all_lanes_together_stay_under_the_ceiling() {
-        let mut mixer = mixer(&[20_000, -20_000]);
-        let mut total = [0.0_f32; 2];
-        for lane in 0..3 {
-            let mut out = [0.0; 2];
-            mixer.play(lane);
-            mixer.render(lane, &mut out, 1);
-            total = [total[0] + out[0], total[1] + out[1]];
+    fn lanes_together_sound_like_one() {
+        const STEP: usize = 64;
+        let samples: Vec<f32> = (0..500).map(|i| (i as f32 * 0.3).sin() * 0.7).collect();
+        let (mut one, mut many) = (mixer(&samples), mixer(&samples));
+        for step in 0..40 {
+            let hits = [0, 1, 2].map(|lane| Hit {
+                speed: 0.97 + 0.01 * ((step + lane) % 7) as f32,
+                volume: 0.8 + 0.1 * (step % 5) as f32,
+                ..HIT
+            });
+            let mut expected = [0.0; STEP];
+            for hit in hits {
+                one.play(MAIN, hit);
+            }
+            one.render(MAIN, &mut expected, 1);
+
+            let mut total = [0.0; STEP];
+            many.move_to_main(1);
+            many.move_to_main(2);
+            for (lane, hit) in hits.into_iter().enumerate() {
+                let mut out = [0.0; STEP];
+                many.play(lane, hit);
+                many.render(lane, &mut out, 1);
+                for (total, out) in total.iter_mut().zip(out) {
+                    *total += out;
+                }
+            }
+            for (total, expected) in total.iter().zip(expected) {
+                assert!((total - expected).abs() < 1e-4, "{total} is not {expected}");
+                assert!(total.abs() <= CEILING + 1e-4);
+            }
         }
-        assert!((total[0] - CEILING).abs() < 1e-6 && (total[1] + CEILING).abs() < 1e-6);
     }
 }

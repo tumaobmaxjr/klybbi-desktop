@@ -1,11 +1,12 @@
 //! Hears key presses in every program with Raw Input. Never a keyboard hook.
 //!
-//! Which key was pressed never leaves this file. It must not be logged, saved
-//! or put in an error message.
+//! Which key was pressed never leaves this file. Only the kind of key does (space, enter,
+//! backspace or any other), to choose its sound. Neither may be logged, saved or put in an
+//! error message.
 
 use crate::clock;
 use anyhow::{Context, Result, ensure};
-use klybbi_core::HeldKeys;
+use klybbi_core::{HeldKeys, KeyKind, Motion};
 use std::cell::RefCell;
 use windows::Win32::Foundation::{HWND, LPARAM, LRESULT, WPARAM};
 use windows::Win32::System::LibraryLoader::GetModuleHandleW;
@@ -36,20 +37,21 @@ const SHORTEST_KNOWN_WAIT_MS: u32 = 32;
 
 struct Listener {
     held: HeldKeys,
-    on_press: Box<dyn FnMut(u64)>,
+    on_key: Box<dyn FnMut(KeyKind, Motion, u64)>,
 }
 
 thread_local! {
     static LISTENER: RefCell<Option<Listener>> = const { RefCell::new(None) };
 }
 
-/// Starts listening on this thread. `on_press` gets the time of each press and nothing else.
+/// Starts listening on this thread. `on_key` gets each press and release with its time.
+/// A held key counts once.
 ///
 /// Call `run_messages` on the same thread afterwards.
-pub fn listen(on_press: impl FnMut(u64) + 'static) -> Result<()> {
+pub fn listen(on_key: impl FnMut(KeyKind, Motion, u64) + 'static) -> Result<()> {
     LISTENER.set(Some(Listener {
         held: HeldKeys::default(),
-        on_press: Box::new(on_press),
+        on_key: Box::new(on_key),
     }));
 
     // This thread does very little, so it may go before normal programs on a busy PC.
@@ -182,11 +184,25 @@ impl Listener {
         let Some(key) = key_position(&event.data, scan_code) else {
             return;
         };
-        if u32::from(event.data.Flags) & RI_KEY_BREAK != 0 {
-            self.held.release(event.keyboard, key);
-        } else if self.held.press(event.keyboard, key, event.time) {
-            (self.on_press)(event.time);
+        let (motion, counts) = if u32::from(event.data.Flags) & RI_KEY_BREAK != 0 {
+            (Motion::Up, self.held.release(event.keyboard, key))
+        } else {
+            let is_new = self.held.press(event.keyboard, key, event.time);
+            (Motion::Down, is_new)
+        };
+        if counts {
+            (self.on_key)(kind(key), motion, event.time);
         }
+    }
+}
+
+/// By key position, so it's the same in every language. Both Enter keys count.
+fn kind(key: u32) -> KeyKind {
+    match key {
+        0x39 => KeyKind::Space,
+        0x1C | 0xE01C => KeyKind::Enter,
+        0x0E => KeyKind::Backspace,
+        _ => KeyKind::Normal,
     }
 }
 
@@ -283,6 +299,17 @@ mod tests {
         assert!(position(0, 0, 0xAF).is_some());
         assert!(position(0x5A, 0, NOT_A_REAL_KEY).is_some());
         assert_ne!(position(0, 0, 0xAF), position(0, 0, 0xAE));
+    }
+
+    #[test]
+    fn special_keys_are_known_by_position() {
+        let kind =
+            |make_code, flags, virtual_key| kind(position(make_code, flags, virtual_key).unwrap());
+        assert_eq!(kind(0x39, 0, 0x20), KeyKind::Space);
+        assert_eq!(kind(0x1C, 0, 0x0D), KeyKind::Enter);
+        assert_eq!(kind(0x1C, RI_KEY_E0, 0x0D), KeyKind::Enter);
+        assert_eq!(kind(0x0E, 0, 0x08), KeyKind::Backspace);
+        assert_eq!(kind(0x53, RI_KEY_E0, 0x2E), KeyKind::Normal);
     }
 
     #[test]

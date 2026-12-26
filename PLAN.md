@@ -1,7 +1,7 @@
 # Klybbi: Project Plan
 
 **Name:** Klybbi (say "KLIB-ee"). Decided on December 26, 2026. The official trademark check is still to do (section 13).
-**Status:** building, milestones 0 to 2
+**Status:** building, milestone 3
 **Business model:** free first. Klybbi 1.0 is completely free, with nothing locked and an optional **Support** button. Pro may come later, only with new things (section 18).
 **Where to get it:** our own website, not the Microsoft Store. No signing certificate for now, because there is no budget for one (section 18).
 **Platform:** Windows desktop app (Rust) for Windows 11 and Windows 10 22H2, 64-bit, plus a supporting web app in its own repo
@@ -1041,7 +1041,7 @@ Unfinished work stays on its own branch. `develop` should always start and run, 
 - Never commit passwords, keys or `.env` files.
 - Keep long raw recordings out of git. Commit only the finished WAV files.
 - Set `develop` as the default branch on GitHub, so pull requests go there. In Vercel, confirm that the production branch is `main`.
-- Protect both branches on GitHub. For a private repo this needs a paid GitHub plan, but a public repo gets it free. Without it, follow the rules above by habit.
+- Both branches of `klybbi-desktop` are protected on GitHub: changes only through a pull request with passing checks, and no force-push or deletion. Set up and tested on December 26, 2026. Do the same for `klybbi-web`.
 
 ## 17. Design
 
