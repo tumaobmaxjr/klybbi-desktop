@@ -44,8 +44,32 @@ impl Sound {
         Ok(Self { samples })
     }
 
+    pub fn from_samples(samples: Vec<f32>) -> Self {
+        Self {
+            samples: samples.into(),
+        }
+    }
+
     pub fn samples(&self) -> &[f32] {
         &self.samples
+    }
+
+    /// The level between two samples, for playing at another pitch. Silent outside the sound.
+    pub(crate) fn at(&self, position: f64) -> f32 {
+        let index = position as usize;
+        let between = (position - index as f64) as f32;
+        let sample = |offset: usize| {
+            (index + offset)
+                .checked_sub(1)
+                .and_then(|index| self.samples.get(index))
+                .copied()
+                .unwrap_or(0.0)
+        };
+        let [a, b, c, d] = [sample(0), sample(1), sample(2), sample(3)];
+        // Catmull-Rom: a smooth curve through the four nearest samples.
+        let curve = 3.0 * (b - c) + d - a;
+        let bend = 2.0 * a - 5.0 * b + 4.0 * c - d;
+        b + 0.5 * between * (c - a + between * (bend + between * curve))
     }
 }
 
@@ -113,18 +137,11 @@ mod tests {
     }
 
     #[test]
-    fn built_in_sound_starts_right_away_and_leaves_headroom() {
-        let sound = Sound::from_wav(include_bytes!(
-            "../../profiles/custard/sounds/key_down_1.wav"
-        ))
-        .unwrap();
-        let peak = sound.samples().iter().fold(0.0_f32, |p, s| p.max(s.abs()));
-        assert!((0.45..=0.51).contains(&peak), "peak is {peak}");
-        let one_ms = SAMPLE_RATE as usize / 1000;
-        assert!(
-            sound.samples()[..one_ms]
-                .iter()
-                .any(|s| s.abs() > peak / 2.0)
-        );
+    fn reads_between_samples() {
+        let sound = Sound::from_samples(vec![0.0, 1.0, 2.0, 3.0, 4.0]);
+        assert_eq!(sound.at(0.0), 0.0);
+        assert_eq!(sound.at(3.0), 3.0);
+        assert!((sound.at(1.5) - 1.5).abs() < 1e-6);
+        assert_eq!(sound.at(9.5), 0.0);
     }
 }

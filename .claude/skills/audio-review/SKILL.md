@@ -22,6 +22,7 @@ Follow every function the audio callback calls, including those in `core/`. The 
 - The number of voices never goes over 32, and the output never goes over the ceiling.
 - A full or empty queue is handled without waiting.
 - Late key messages are dropped, not played.
-- Nothing that says which key was pressed reaches the callback, its messages or its measurements.
+- Messages to the callback say which sound to play, never which key was pressed. Measurements say neither.
+- The limiter adds no delay, so it never looks ahead.
 
 Report each problem with `file:line`, what goes wrong and the fix. If nothing is wrong, say so. Then run the `check` skill.

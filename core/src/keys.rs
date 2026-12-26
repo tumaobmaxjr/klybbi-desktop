@@ -22,8 +22,9 @@ impl HeldKeys {
         }
     }
 
-    pub fn release(&mut self, keyboard: isize, key: u32) {
-        self.last_seen.remove(&(keyboard, key));
+    /// Returns `false` if the key wasn't known to be down.
+    pub fn release(&mut self, keyboard: isize, key: u32) -> bool {
+        self.last_seen.remove(&(keyboard, key)).is_some()
     }
 }
 
@@ -70,7 +71,11 @@ mod tests {
     }
 
     #[test]
-    fn a_release_without_a_press_is_fine() {
-        HeldKeys::default().release(1, 30);
+    fn a_release_without_a_press_does_not_count() {
+        let mut keys = HeldKeys::default();
+        assert!(!keys.release(1, 30));
+        keys.press(1, 30, 0);
+        assert!(keys.release(1, 30));
+        assert!(!keys.release(1, 30));
     }
 }

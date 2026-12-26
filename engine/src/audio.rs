@@ -5,7 +5,7 @@ use crate::clock;
 use crate::output::{Output, Wake};
 use anyhow::{Context, Result};
 use assert_no_alloc::assert_no_alloc;
-use klybbi_core::Mixer;
+use klybbi_core::{Hit, Mixer};
 use rtrb::{Consumer, Producer, RingBuffer};
 use std::sync::Arc;
 use std::time::Duration;
@@ -26,9 +26,10 @@ const MAIN_LANE: usize = 0;
 /// How long to wait before opening the audio device again after a problem.
 const RETRY: Duration = Duration::from_millis(500);
 
-/// Asks for one sound. It never says which key was pressed.
+/// Asks for one sound. It says which sound to play, never which key was pressed.
 #[derive(Debug, Clone, Copy)]
 pub struct Play {
+    pub hit: Hit,
     pub pressed_at: u64,
 }
 
@@ -159,7 +160,7 @@ impl Callback {
             if delay > TOO_LATE_NS {
                 continue;
             }
-            self.mixer.play(lane);
+            self.mixer.play(lane, message.hit);
             self.report(Report::Delay(delay));
         }
         self.mixer.render(lane, out, channels);
@@ -169,16 +170,25 @@ impl Callback {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use klybbi_core::Sound;
+    use klybbi_core::{KeyKind, Motion, Touch};
 
     const NOW: u64 = 10_000_000_000;
 
+    const PLAY: Play = Play {
+        hit: Hit {
+            sound: 0,
+            speed: 1.02,
+            volume: 1.1,
+        },
+        pressed_at: NOW,
+    };
+
     fn callback() -> (Producer<Play>, Consumer<Report>, Callback) {
-        let sound = Sound::from_wav(crate::CUSTARD).unwrap();
+        let switch = Arc::new(crate::custard::load().unwrap());
         let (queue, messages) = RingBuffer::new(QUEUE_SIZE);
         let (reports, measured) = RingBuffer::new(QUEUE_SIZE);
         let callback = Callback {
-            mixer: Mixer::new(sound),
+            mixer: Mixer::new(switch),
             messages,
             reports: Some(reports),
         };
@@ -188,7 +198,7 @@ mod tests {
     #[test]
     fn a_full_queue_plays_without_allocating() {
         let (mut queue, mut measured, mut callback) = callback();
-        while queue.push(Play { pressed_at: NOW }).is_ok() {}
+        while queue.push(PLAY).is_ok() {}
         let mut out = [0.0; 960];
         assert_no_alloc(|| callback.run(MAIN_LANE, &mut out, 2, NOW + 1));
         assert!(out.iter().any(|sample| *sample != 0.0));
@@ -198,12 +208,29 @@ mod tests {
     #[test]
     fn late_keys_are_dropped() {
         let (mut queue, mut measured, mut callback) = callback();
-        queue.push(Play { pressed_at: NOW }).unwrap();
+        queue.push(PLAY).unwrap();
         let mut out = [0.0; 960];
         assert!(callback.has_work(MAIN_LANE));
         callback.run(MAIN_LANE, &mut out, 2, NOW + TOO_LATE_NS + 1);
         assert_eq!(out, [0.0; 960]);
         assert!(!callback.has_work(MAIN_LANE));
         assert!(measured.pop().is_err());
+    }
+
+    #[test]
+    fn ten_keys_at_once_are_not_too_loud() {
+        let switch = Arc::new(crate::custard::load().unwrap());
+        let mut touch = Touch::new(Arc::clone(&switch), 3);
+        let mut mixer = Mixer::new(switch);
+        for _ in 0..10 {
+            mixer.play(
+                MAIN_LANE,
+                touch.hit(KeyKind::Space, Motion::Down, 0).unwrap(),
+            );
+        }
+        let mut out = [0.0; 9_600];
+        mixer.render(MAIN_LANE, &mut out, 2);
+        let peak = out.iter().fold(0.0_f32, |peak, s| peak.max(s.abs()));
+        assert!((0.79..=0.8).contains(&peak), "peak is {peak}");
     }
 }

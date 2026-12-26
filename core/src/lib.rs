@@ -4,9 +4,15 @@
 //! and later run on the website.
 
 mod keys;
+mod limiter;
 mod mixer;
 mod sound;
+mod switch;
+mod touch;
 
 pub use keys::HeldKeys;
-pub use mixer::{CEILING, MAX_VOICES, Mixer};
+pub use limiter::CEILING;
+pub use mixer::{MAX_VOICES, Mixer};
 pub use sound::{SAMPLE_RATE, Sound, SoundError};
+pub use switch::{KeyKind, Motion, Switch};
+pub use touch::{Hit, Touch};
