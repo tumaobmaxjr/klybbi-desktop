@@ -685,17 +685,17 @@ Each repo gets its own `CLAUDE.md` with its check commands and structure. The Wi
 
 ### Ready-made skills and plugins
 
-Read each one's `SKILL.md` and scripts before installing. None have been tested for Klybbi yet.
+Read each one's `SKILL.md` and scripts before installing. The ones for milestone 5 are read and decided. The others haven't been tested for Klybbi yet. Added skills are copies of one exact version, so they never change by themselves. Section 17 wins over anything they say.
 
 | Name | From | Use for | Add at milestone |
 |---|---|---|---|
 | BeautifulRust | Community | Writing and reviewing Rust | 0 |
 | commit-commands | Anthropic | Commits, pull requests and branch cleanup | 0 |
 | audio-guide | Community | Mixing sounds in the audio callback. Check that it suits Rust first. | 1 |
-| svelte | Svelte team | Correct Svelte 5 code | 5 |
-| frontend-design | Anthropic | A website that doesn't look like a template | 5 |
-| webapp-testing | Anthropic | Testing the website in a real browser | 5 |
-| web-design-guidelines | Vercel | Accessibility, speed and usability review | 5 |
+| svelte | Svelte team | Correct Svelte 5 code. Website: only its best-practices skill. Its tools download a package that isn't pinned, so they are left out. | 5 |
+| frontend-design | Anthropic | A website and app panel that don't look like a template. Added to both repos. | 5 |
+| webapp-testing | Anthropic | Testing the website in a real browser. Not added: the website has its own browser tests. | 5 |
+| web-design-guidelines | Vercel | Accessibility, speed and usability review. Added to the website. | 5 |
 
 ## 11. What to learn first
 
