@@ -1,3 +1,5 @@
 [toolchain]
 channel = "stable"
 components = ["clippy", "rustfmt"]
+# For the website's copy of the sound design code.
+targets = ["wasm32-unknown-unknown"]

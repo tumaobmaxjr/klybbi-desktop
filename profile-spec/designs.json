@@ -1,0 +1,28 @@
+{
+  "about": "Made by core/examples/make_designs.rs. The rules are in DESIGN.md.",
+  "version": 1,
+  "starting_points": [
+    { "category": "creamy", "depth": 45, "click": 0, "body": 25, "spring": 4, "length": 45, "softness": 38 },
+    { "category": "thocky", "depth": 80, "click": 0, "body": 62, "spring": 3, "length": 58, "softness": 45 },
+    { "category": "clacky", "depth": 18, "click": 0, "body": 30, "spring": 10, "length": 40, "softness": 4 },
+    { "category": "clicky", "depth": 35, "click": 78, "body": 25, "spring": 14, "length": 42, "softness": 10 },
+    { "category": "quiet", "depth": 68, "click": 0, "body": 12, "spring": 0, "length": 18, "softness": 92 }
+  ],
+  "surprise": { "depth": [5, 95], "click": [0, 80], "body": [0, 80], "spring": [0, 35], "length": [15, 80], "softness": [0, 85] },
+  "checks": [
+    { "values": [45, 0, 25, 4, 45, 38], "sound": 1141954137 },
+    { "values": [80, 0, 62, 3, 58, 45], "sound": 3898960196 },
+    { "values": [18, 0, 30, 10, 40, 4], "sound": 1656218604 },
+    { "values": [35, 78, 25, 14, 42, 10], "sound": 854897061 },
+    { "values": [68, 0, 12, 0, 18, 92], "sound": 3996874795 },
+    { "values": [0, 0, 0, 0, 0, 0], "sound": 617790556 },
+    { "values": [100, 100, 100, 100, 100, 100], "sound": 1813011821 },
+    { "values": [50, 50, 50, 50, 50, 50], "sound": 895433240 },
+    { "values": [100, 50, 50, 50, 50, 50], "sound": 1836097936 },
+    { "values": [50, 100, 50, 50, 50, 50], "sound": 1102470549 },
+    { "values": [50, 50, 100, 50, 50, 50], "sound": 201734863 },
+    { "values": [50, 50, 50, 100, 50, 50], "sound": 1276933831 },
+    { "values": [50, 50, 50, 50, 100, 50], "sound": 3384151593 },
+    { "values": [50, 50, 50, 50, 50, 100], "sound": 3126862874 }
+  ]
+}

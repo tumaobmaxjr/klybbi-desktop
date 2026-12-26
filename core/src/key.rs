@@ -168,6 +168,7 @@ impl Key {
         usize::from(self.0)
     }
 
+    #[cfg(any(feature = "packs", test))]
     pub(crate) fn name_and_group(self) -> (&'static str, &'static str) {
         let (group, name) = names().nth(self.index()).unwrap_or_default();
         (name, group)
@@ -180,6 +181,7 @@ impl fmt::Debug for Key {
     }
 }
 
+#[cfg(feature = "packs")]
 pub(crate) fn is_group(name: &str) -> bool {
     GROUPS.iter().any(|(group, _)| *group == name)
 }

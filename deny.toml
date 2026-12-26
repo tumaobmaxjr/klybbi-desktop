@@ -1,7 +1,7 @@
 # Checked by `cargo deny check`: licenses, known security problems, banned crates.
 
 [graph]
-targets = ["x86_64-pc-windows-msvc"]
+targets = ["x86_64-pc-windows-msvc", "wasm32-unknown-unknown"]
 
 [advisories]
 yanked = "deny"

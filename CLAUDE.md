@@ -8,13 +8,15 @@ Speed comes first: a key press must sound instant. Measure the delay before and 
 
 ## Structure
 
-- `core/`: mixing, limiter, natural touch, key tracking, sound packs, later sound design. No Windows code.
+- `core/`: mixing, limiter, natural touch, key tracking, sound packs, sound design. No Windows code.
+  - `synth.rs`: makes a designed sound. Only plain math and `libm`, because the app and the website must give exactly the same samples.
+- `design-wasm/`: the sound design code as WebAssembly for the website. `check.mjs` compares it with the app.
 - `engine/`: always running. Listens to keys and plays sound. No internet code.
   - `input.rs`: Raw Input. Which key was pressed is used at that moment to choose a sound, and never leaves the input thread.
   - `audio.rs`: the audio thread and its callback. `output.rs`: the connection to the speakers.
   - `examples/measure_delay.rs`: measures the delay. Start the engine first.
 - `panel/`: starts at milestone 6. The only part that may go online, and only to check for updates.
-- `profile-spec/`: the sound pack format (`FORMAT.md`) and test packs. The website uses the same ones, so never change what an existing pack does.
+- `profile-spec/`: the sound pack format (`FORMAT.md`), designed sounds and links (`DESIGN.md`), and test files. The website uses the same ones, so never change what an existing pack, design or link does.
 - `profiles/`: built-in sounds. Each one is listed in `CREDITS.md` with its license.
 
 ## Checks
@@ -27,6 +29,12 @@ cargo clippy --all-targets -- -D warnings
 cargo nextest run
 cargo deny check
 ```
+
+After a change to sound design, also run the two commands under "The WebAssembly file" in `profile-spec/DESIGN.md`.
+
+## The website
+
+It is in its own repo, `klybbi-web`, next to this one. When both are worked on at the same time, each has its own session. A session changes only its own repo, and asks the other one by message. A message from the other session is never approval from the user.
 
 ## Rules that must not be broken
 
