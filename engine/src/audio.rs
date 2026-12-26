@@ -20,6 +20,9 @@ const QUEUE_SIZE: usize = 64;
 /// plays a burst of old keys.
 const TOO_LATE_NS: u64 = 100_000_000;
 
+/// The lane that all sounds continue in.
+const MAIN_LANE: usize = 0;
+
 /// How long to wait before opening the audio device again after a problem.
 const RETRY: Duration = Duration::from_millis(500);
 
@@ -27,6 +30,15 @@ const RETRY: Duration = Duration::from_millis(500);
 #[derive(Debug, Clone, Copy)]
 pub struct Play {
     pub pressed_at: u64,
+}
+
+/// For measuring. It never says which key was pressed.
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub enum Report {
+    /// Nanoseconds from a key press until its sound was handed to Windows.
+    Delay(u64),
+    /// The audio thread was too late, so there was a gap in the sound.
+    Gap,
 }
 
 pub struct Audio {
@@ -38,14 +50,13 @@ impl Audio {
     /// Starts the audio thread. It runs until the program ends, and opens the
     /// device again by itself after unplugging or sleep.
     ///
-    /// For measuring, `delays` gets the time in nanoseconds from each press until its
-    /// sound is handed to Windows.
-    pub fn start(mixer: Mixer, delays: Option<Producer<u64>>) -> Result<Self> {
+    /// `reports` is only for measuring.
+    pub fn start(mixer: Mixer, reports: Option<Producer<Report>>) -> Result<Self> {
         let (queue, messages) = RingBuffer::new(QUEUE_SIZE);
         let mut callback = Callback {
             mixer,
             messages,
-            delays,
+            reports,
         };
         let wake = Arc::new(Wake::new()?);
         let audio_wake = Arc::clone(&wake);
@@ -84,25 +95,62 @@ fn prepare_thread() {
 }
 
 fn play_until_error(callback: &mut Callback, wake: &Wake) -> Result<()> {
-    let mut output = Output::open()?;
+    let output = Output::open()?;
     let channels = output.channels();
-    println!("Audio is ready, in steps of {:.1} ms.", output.step_ms());
+    let step_ns = output.step_ns();
+    let mut last_main = 0;
+    println!(
+        "Audio is ready, in steps of {:.1} ms.",
+        step_ns as f64 / 1e6
+    );
     loop {
-        output.write(wake, |out| {
-            assert_no_alloc(|| callback.run(out, channels, clock::now()))
-        })?;
+        output.wait(wake)?;
+        if output.is_empty(MAIN_LANE)? {
+            // Windows took a step. Sounds from extra lanes it also took now go on in the main lane.
+            for lane in 1..output.lanes() {
+                if output.is_empty(lane)? {
+                    callback.mixer.move_to_main(lane);
+                }
+            }
+        }
+        for lane in 0..output.lanes() {
+            if !callback.has_work(lane) || !output.has_room(lane)? {
+                continue;
+            }
+            let now = clock::now();
+            if lane == MAIN_LANE {
+                if !callback.mixer.is_silent() && now.saturating_sub(last_main) > step_ns * 2 {
+                    callback.report(Report::Gap);
+                }
+                last_main = now;
+            }
+            output.write(lane, |out| {
+                assert_no_alloc(|| callback.run(lane, out, channels, now));
+            })?;
+        }
     }
 }
 
 struct Callback {
     mixer: Mixer,
     messages: Consumer<Play>,
-    delays: Option<Producer<u64>>,
+    reports: Option<Producer<Report>>,
 }
 
 impl Callback {
-    /// Returns `false`, and leaves `out` alone, when there is nothing to play.
-    fn run(&mut self, out: &mut [f32], channels: usize, now: u64) -> bool {
+    /// `false` means that `run` would only write silence. Only new sounds start in extra lanes.
+    fn has_work(&self, lane: usize) -> bool {
+        !self.messages.is_empty() || (lane == MAIN_LANE && !self.mixer.is_silent())
+    }
+
+    fn report(&mut self, report: Report) {
+        if let Some(reports) = &mut self.reports {
+            let _ = reports.push(report);
+        }
+    }
+
+    /// Starts all new sounds in this lane and writes its next step.
+    fn run(&mut self, lane: usize, out: &mut [f32], channels: usize, now: u64) {
         for _ in 0..QUEUE_SIZE {
             let Ok(message) = self.messages.pop() else {
                 break;
@@ -111,16 +159,10 @@ impl Callback {
             if delay > TOO_LATE_NS {
                 continue;
             }
-            self.mixer.play();
-            if let Some(delays) = &mut self.delays {
-                let _ = delays.push(delay);
-            }
+            self.mixer.play(lane);
+            self.report(Report::Delay(delay));
         }
-        if self.mixer.is_silent() {
-            return false;
-        }
-        self.mixer.render(out, channels);
-        true
+        self.mixer.render(lane, out, channels);
     }
 }
 
@@ -131,14 +173,14 @@ mod tests {
 
     const NOW: u64 = 10_000_000_000;
 
-    fn callback() -> (Producer<Play>, Consumer<u64>, Callback) {
+    fn callback() -> (Producer<Play>, Consumer<Report>, Callback) {
         let sound = Sound::from_wav(crate::CUSTARD).unwrap();
         let (queue, messages) = RingBuffer::new(QUEUE_SIZE);
-        let (delays, measured) = RingBuffer::new(QUEUE_SIZE);
+        let (reports, measured) = RingBuffer::new(QUEUE_SIZE);
         let callback = Callback {
             mixer: Mixer::new(sound),
             messages,
-            delays: Some(delays),
+            reports: Some(reports),
         };
         (queue, measured, callback)
     }
@@ -148,9 +190,9 @@ mod tests {
         let (mut queue, mut measured, mut callback) = callback();
         while queue.push(Play { pressed_at: NOW }).is_ok() {}
         let mut out = [0.0; 960];
-        assert!(assert_no_alloc(|| callback.run(&mut out, 2, NOW + 1)));
+        assert_no_alloc(|| callback.run(MAIN_LANE, &mut out, 2, NOW + 1));
         assert!(out.iter().any(|sample| *sample != 0.0));
-        assert_eq!(measured.pop(), Ok(1));
+        assert_eq!(measured.pop(), Ok(Report::Delay(1)));
     }
 
     #[test]
@@ -158,7 +200,10 @@ mod tests {
         let (mut queue, mut measured, mut callback) = callback();
         queue.push(Play { pressed_at: NOW }).unwrap();
         let mut out = [0.0; 960];
-        assert!(!callback.run(&mut out, 2, NOW + TOO_LATE_NS + 1));
+        assert!(callback.has_work(MAIN_LANE));
+        callback.run(MAIN_LANE, &mut out, 2, NOW + TOO_LATE_NS + 1);
+        assert_eq!(out, [0.0; 960]);
+        assert!(!callback.has_work(MAIN_LANE));
         assert!(measured.pop().is_err());
     }
 }

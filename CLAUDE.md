@@ -2,6 +2,10 @@
 
 A Windows background app that plays a mechanical switch sound on every key press, in any program. Written in Rust. `PLAN.md` is the full plan. Read the section you need, not all of it.
 
+## Priority
+
+Speed comes first: a key press must sound instant. Measure the delay before and after any change to `engine/`, and never make it slower without asking. Never trade it for crackle or gaps either.
+
 ## Structure
 
 - `core/`: mixing, key tracking, later profiles and sound design. No Windows code.

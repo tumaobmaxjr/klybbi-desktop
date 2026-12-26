@@ -435,7 +435,7 @@ The groups are a first guess. Set them by listening.
 | Need | Choice |
 |---|---|
 | Key listening | `windows` crate (Raw Input) |
-| Audio output | Windows' low-latency audio (`IAudioClient3`) directly, in `engine/src/output.rs`. `cpal` was too slow at milestone 2: about 37 ms by its own estimate. Our sound also skips the driver's effects, which added 52 ms on a Realtek laptop. |
+| Audio output | Windows' low-latency audio (`IAudioClient3`) directly, in `engine/src/output.rs`. `cpal` was too slow at milestone 2: about 37 ms by its own estimate. Our sound also skips the driver's effects, which added 52 ms on a Realtek laptop. Two extra streams let a key start in the middle of an audio step, even while other sounds play. |
 | Sound pack WAV loading | `hound` |
 | Importing MP3, OGG and FLAC | `symphonia` |
 | Global shortcuts | `global-hotkey` |
@@ -470,7 +470,7 @@ The groups are a first guess. Set them by listening.
 - The Design sliders and **Copy link** from the test demo stay on the site. Anyone can make and share a sound for free, and using it in every app needs Klybbi.
 - The on-screen keys can also be tapped on phones.
 - A shared link opens the same page with that sound ready to play.
-- Add a short FAQ: is it safe, does it work with Bluetooth, does it work in games, is it really free, and how to remove it.
+- Add a short FAQ: is it safe, does it work with Bluetooth, does it work in games, why it is silent in apps that run as administrator, is it really free, and how to remove it.
 - Respect the visitor's reduced-motion setting, and include a mute button.
 - Next to the button, show "Free. No account, no ads." Add the privacy rule and links to Privacy and Terms.
 - Put Privacy and Terms links in the footer of every page.
@@ -592,6 +592,7 @@ People can still create their own sound in 1.0 with **Design** and with their ow
 4. Quiet background sounds, such as rain
 5. More languages
 6. Blend: mix two switches, such as 70% thocky and 30% clicky
+7. A choice of delay. **Fastest** stays the default, and a safer setting helps PCs that crackle.
 
 ### Version 2
 
@@ -708,7 +709,7 @@ Read each one's `SKILL.md` and scripts before installing. None have been tested 
 
 | Risk | Response |
 |---|---|
-| Admin apps may not pass key presses | Test at milestone 2 and document the limit |
+| Klybbi is silent while an app that runs as administrator is in front | Confirmed at milestone 2 with Notepad. Windows blocks it for every normal app, so say it in the FAQ. The sound comes back in the next normal window. |
 | Windows shows "Windows protected your PC" | Accepted for now. Explain it beside the download button, and look at free signing for open source apps (section 18). |
 | Smart App Control on some Windows 11 PCs blocks the app, with no "Run anyway" button | Say so on the download page, before people try. Count how often it happens in the beta. |
 | Antivirus flags the app | No keyboard hook, scan every release on VirusTotal, and report wrong warnings to Microsoft and the antivirus maker for free |

@@ -7,7 +7,7 @@
 //! Windows' recording side can shift all results by one audio step, about 10 ms,
 //! from run to run. Run it a few times, and not right after a build.
 //!
-//! `cargo run --example measure_delay -- 120` presses every 120 ms instead of 220.
+//! `cargo run --example measure_delay -- 50` types so fast that sounds overlap.
 
 use anyhow::{Context, Result, ensure};
 use cpal::traits::{DeviceTrait, HostTrait, StreamTrait};
@@ -23,14 +23,15 @@ mod clock;
 
 const PRESSES: u64 = 60;
 
-/// A sound has started when it reaches this part of the loudest level heard.
-const START_LEVEL: f32 = 0.2;
+/// A sound has started when it reaches this part of the loudest level heard. The end of
+/// the last sound is quieter than this, so overlapping sounds can be measured too.
+const START_LEVEL: f32 = 0.5;
 
 fn main() -> Result<()> {
     let gap_ms = std::env::args().nth(1).map_or(Ok(220), |gap| gap.parse())?;
     ensure!(
-        gap_ms >= 100,
-        "use at least 100 ms, so sounds can be told apart"
+        gap_ms >= 50,
+        "use at least 50 ms, so sounds can be told apart"
     );
 
     let device = cpal::default_host()
