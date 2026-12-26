@@ -1,0 +1,33 @@
+format_version = 1
+name = "Custard"
+author = "Thomas Lai"
+license = "MIT"
+description = "Recorded from NovelKeys Cream."
+credits = """
+Recordings by Thomas Lai for kbsim: https://github.com/tplai/kbsim
+Trimmed, balanced and converted to WAV for Klybbi. License text: LICENSE-kbsim.md
+"""
+category = "creamy"
+
+[default]
+down = ["key_down_1.wav", "key_down_2.wav", "key_down_3.wav", "key_down_4.wav", "key_down_5.wav"]
+up = ["key_up_1.wav"]
+
+[keys.Space]
+down = ["space_down_1.wav"]
+up = ["space_up_1.wav"]
+
+# No "up": its own release was recorded too quietly, so it uses the default one.
+[keys.Enter]
+down = ["enter_down_1.wav"]
+
+[keys.NumpadEnter]
+down = ["enter_down_1.wav"]
+
+[keys.Backspace]
+down = ["backspace_down_1.wav"]
+up = ["backspace_up_1.wav"]
+
+[variation]
+pitch_percent = 3
+volume_percent = 10

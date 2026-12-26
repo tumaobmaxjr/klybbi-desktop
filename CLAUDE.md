@@ -8,12 +8,13 @@ Speed comes first: a key press must sound instant. Measure the delay before and 
 
 ## Structure
 
-- `core/`: mixing, limiter, natural touch, key tracking, later profiles and sound design. No Windows code.
+- `core/`: mixing, limiter, natural touch, key tracking, sound packs, later sound design. No Windows code.
 - `engine/`: always running. Listens to keys and plays sound. No internet code.
-  - `input.rs`: Raw Input. Only the kind of key (space, enter, backspace or other) leaves this file, to choose its sound.
+  - `input.rs`: Raw Input. Which key was pressed is used at that moment to choose a sound, and never leaves the input thread.
   - `audio.rs`: the audio thread and its callback. `output.rs`: the connection to the speakers.
   - `examples/measure_delay.rs`: measures the delay. Start the engine first.
 - `panel/`: starts at milestone 6. The only part that may go online, and only to check for updates.
+- `profile-spec/`: the sound pack format (`FORMAT.md`) and test packs. The website uses the same ones, so never change what an existing pack does.
 - `profiles/`: built-in sounds. Each one is listed in `CREDITS.md` with its license.
 
 ## Checks

@@ -1,10 +1,5 @@
-use crate::{KeyKind, Motion, Switch};
-use std::ops::Range;
+use crate::{Key, Motion, Switch};
 use std::sync::Arc;
-
-/// How much the pitch and volume of each press differ, up or down.
-const PITCH_CHANGE: f32 = 0.03;
-const VOLUME_CHANGE: f32 = 0.10;
 
 const MS: f32 = 1_000_000.0;
 
@@ -42,34 +37,43 @@ impl Touch {
         }
     }
 
-    /// `time` is in nanoseconds. `None` if the switch has no sound for this movement.
-    pub fn hit(&mut self, kind: KeyKind, motion: Motion, time: u64) -> Option<Hit> {
+    /// `time` is in nanoseconds, and `key` is `None` for a key we don't know.
+    ///
+    /// Returns `None` if this movement is silent.
+    pub fn hit(&mut self, key: Option<Key>, motion: Motion, time: u64) -> Option<Hit> {
         if motion == Motion::Down {
             let pause = self.last_press.map(|last| time.saturating_sub(last));
             self.last_press = Some(time);
             self.strength = strength(pause);
         }
-        let sound = self.pick(self.switch.recordings(kind, motion))?;
+        let switch = Arc::clone(&self.switch);
+        let choice = switch.choice(key, motion);
+        if choice.volume == 0.0 {
+            return None;
+        }
+        let sound = self.pick(&choice.sounds)?;
+        let variation = switch.variation();
         Some(Hit {
             sound,
-            speed: 1.0 + PITCH_CHANGE * self.random(),
-            volume: self.strength * (1.0 + VOLUME_CHANGE * self.random()),
+            speed: choice.speed * (1.0 + variation.speed * self.random()),
+            volume: choice.volume * self.strength * (1.0 + variation.volume * self.random()),
         })
     }
 
     /// Never the same recording twice in a row, if there is another one.
-    fn pick(&mut self, recordings: Range<usize>) -> Option<usize> {
-        let repeats = recordings.len() > 1 && recordings.contains(&self.last_sound);
-        let choices = recordings.len() - usize::from(repeats);
+    fn pick(&mut self, sounds: &[usize]) -> Option<usize> {
+        let last = sounds.iter().position(|sound| *sound == self.last_sound);
+        let repeat = last.filter(|_| sounds.len() > 1);
+        let choices = sounds.len() - usize::from(repeat.is_some());
         if choices == 0 {
             return None;
         }
-        let mut sound = recordings.start + (self.next_random() % choices as u64) as usize;
-        if repeats && sound >= self.last_sound {
-            sound += 1;
+        let mut index = (self.next_random() % choices as u64) as usize;
+        if repeat.is_some_and(|repeat| index >= repeat) {
+            index += 1;
         }
-        self.last_sound = sound;
-        Some(sound)
+        self.last_sound = *sounds.get(index)?;
+        Some(self.last_sound)
     }
 
     /// From -1 to 1.
@@ -110,10 +114,7 @@ mod tests {
 
     fn touch() -> Touch {
         let sounds = |count| vec![Sound::from_samples(vec![0.5]); count];
-        let mut switch = Switch::default();
-        switch.add(KeyKind::Normal, Motion::Down, sounds(5));
-        switch.add(KeyKind::Normal, Motion::Up, sounds(1));
-        Touch::new(Arc::new(switch), 7)
+        Touch::new(Arc::new(Switch::simple(sounds(5), sounds(1))), 7)
     }
 
     #[test]
@@ -122,7 +123,7 @@ mod tests {
         let mut used = [0; 5];
         let mut last = usize::MAX;
         for time in 0..1_000 {
-            let hit = touch.hit(KeyKind::Normal, Motion::Down, time).unwrap();
+            let hit = touch.hit(None, Motion::Down, time).unwrap();
             assert_ne!(hit.sound, last);
             last = hit.sound;
             used[hit.sound] += 1;
@@ -134,7 +135,7 @@ mod tests {
     fn changes_stay_small_and_even() {
         let mut touch = touch();
         let hits: Vec<Hit> = (0..2_000)
-            .filter_map(|_| touch.hit(KeyKind::Normal, Motion::Up, 0))
+            .filter_map(|_| touch.hit(None, Motion::Up, 0))
             .collect();
         assert_eq!(hits.len(), 2_000);
         for hit in &hits {
@@ -157,7 +158,7 @@ mod tests {
 
     #[test]
     fn a_switch_without_sounds_stays_silent() {
-        let mut touch = Touch::new(Arc::new(Switch::default()), 1);
-        assert_eq!(touch.hit(KeyKind::Space, Motion::Down, 0), None);
+        let mut touch = Touch::new(Arc::new(Switch::simple(vec![], vec![])), 1);
+        assert_eq!(touch.hit(None, Motion::Down, 0), None);
     }
 }
