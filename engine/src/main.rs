@@ -1,15 +1,16 @@
 //! Klybbi engine: listens to keys and plays sound.
 
 mod audio;
+mod builtin;
 mod clock;
-mod custard;
 mod input;
 mod output;
 
-use anyhow::Result;
+use anyhow::{Context, Result, ensure};
 use audio::{Audio, Play, Report};
-use klybbi_core::{Mixer, Touch};
+use klybbi_core::{LARGEST_ZIP, Mixer, Profile, Touch};
 use rtrb::{Consumer, RingBuffer};
+use std::path::{Path, PathBuf};
 use std::sync::Arc;
 use std::time::Duration;
 
@@ -19,9 +20,26 @@ use std::time::Duration;
 static ALLOCATOR: assert_no_alloc::AllocDisabler = assert_no_alloc::AllocDisabler;
 
 fn main() -> Result<()> {
-    let measure = std::env::args().any(|argument| argument == "--measure");
+    let mut measure = false;
+    let mut pack: Option<PathBuf> = None;
+    for argument in std::env::args_os().skip(1) {
+        if argument == "--measure" {
+            measure = true;
+        } else {
+            pack = Some(argument.into());
+        }
+    }
 
-    let switch = Arc::new(custard::load()?);
+    let profile = match pack {
+        Some(path) => read_pack(&path)?,
+        None => builtin::custard()?,
+    };
+    println!("Switch: {} by {}", profile.name, profile.author);
+    for note in &profile.notes {
+        println!("Note: {note}");
+    }
+
+    let switch = Arc::new(profile.switch);
     let mut touch = Touch::new(Arc::clone(&switch), clock::now());
     let reports = measure.then(|| {
         let (sender, receiver) = RingBuffer::new(1024);
@@ -29,14 +47,23 @@ fn main() -> Result<()> {
         sender
     });
     let mut audio = Audio::start(Mixer::new(switch), reports)?;
-    input::listen(move |kind, motion, pressed_at| {
-        if let Some(hit) = touch.hit(kind, motion, pressed_at) {
+    input::listen(move |key, motion, pressed_at| {
+        if let Some(hit) = touch.hit(key, motion, pressed_at) {
             audio.play(Play { hit, pressed_at });
         }
     })?;
 
     println!("Klybbi is on. Type in any program. Press Ctrl+C here to stop.");
     input::run_messages()
+}
+
+fn read_pack(path: &Path) -> Result<Profile> {
+    let size = std::fs::metadata(path)
+        .context("can't open this sound pack")?
+        .len();
+    ensure!(size <= LARGEST_ZIP, "this sound pack is too big");
+    let bytes = std::fs::read(path).context("can't open this sound pack")?;
+    Ok(Profile::from_zip(&bytes)?)
 }
 
 /// Shows only how long sounds took, never which keys were pressed.

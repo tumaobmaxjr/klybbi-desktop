@@ -170,7 +170,7 @@ impl Callback {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use klybbi_core::{KeyKind, Motion, Touch};
+    use klybbi_core::{Key, Motion, Touch};
 
     const NOW: u64 = 10_000_000_000;
 
@@ -184,7 +184,7 @@ mod tests {
     };
 
     fn callback() -> (Producer<Play>, Consumer<Report>, Callback) {
-        let switch = Arc::new(crate::custard::load().unwrap());
+        let switch = Arc::new(crate::builtin::custard().unwrap().switch);
         let (queue, messages) = RingBuffer::new(QUEUE_SIZE);
         let (reports, measured) = RingBuffer::new(QUEUE_SIZE);
         let callback = Callback {
@@ -219,13 +219,13 @@ mod tests {
 
     #[test]
     fn ten_keys_at_once_are_not_too_loud() {
-        let switch = Arc::new(crate::custard::load().unwrap());
+        let switch = Arc::new(crate::builtin::custard().unwrap().switch);
         let mut touch = Touch::new(Arc::clone(&switch), 3);
         let mut mixer = Mixer::new(switch);
         for _ in 0..10 {
             mixer.play(
                 MAIN_LANE,
-                touch.hit(KeyKind::Space, Motion::Down, 0).unwrap(),
+                touch.hit(Key::from_name("Space"), Motion::Down, 0).unwrap(),
             );
         }
         let mut out = [0.0; 9_600];

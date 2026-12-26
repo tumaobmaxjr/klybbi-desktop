@@ -1,12 +1,12 @@
 //! Hears key presses in every program with Raw Input. Never a keyboard hook.
 //!
-//! Which key was pressed never leaves this file. Only the kind of key does (space, enter,
-//! backspace or any other), to choose its sound. Neither may be logged, saved or put in an
-//! error message.
+//! Which key was pressed is used at that moment to choose a sound, and stays on this
+//! thread. The audio thread only hears which sound to play. A key must never be logged,
+//! saved or put in an error message, so `Key` can't even be printed.
 
 use crate::clock;
 use anyhow::{Context, Result, ensure};
-use klybbi_core::{HeldKeys, KeyKind, Motion};
+use klybbi_core::{HeldKeys, Key, Motion};
 use std::cell::RefCell;
 use windows::Win32::Foundation::{HWND, LPARAM, LRESULT, WPARAM};
 use windows::Win32::System::LibraryLoader::GetModuleHandleW;
@@ -37,7 +37,7 @@ const SHORTEST_KNOWN_WAIT_MS: u32 = 32;
 
 struct Listener {
     held: HeldKeys,
-    on_key: Box<dyn FnMut(KeyKind, Motion, u64)>,
+    on_key: Box<dyn FnMut(Option<Key>, Motion, u64)>,
 }
 
 thread_local! {
@@ -45,10 +45,10 @@ thread_local! {
 }
 
 /// Starts listening on this thread. `on_key` gets each press and release with its time.
-/// A held key counts once.
+/// A held key counts once. The key is `None` if it isn't in our list.
 ///
 /// Call `run_messages` on the same thread afterwards.
-pub fn listen(on_key: impl FnMut(KeyKind, Motion, u64) + 'static) -> Result<()> {
+pub fn listen(on_key: impl FnMut(Option<Key>, Motion, u64) + 'static) -> Result<()> {
     LISTENER.set(Some(Listener {
         held: HeldKeys::default(),
         on_key: Box::new(on_key),
@@ -181,29 +181,157 @@ fn pressed_at(now: u64, waited_ms: u32) -> u64 {
 
 impl Listener {
     fn handle(&mut self, event: &KeyEvent) {
-        let Some(key) = key_position(&event.data, scan_code) else {
+        let Some(position) = key_position(&event.data, scan_code) else {
             return;
         };
         let (motion, counts) = if u32::from(event.data.Flags) & RI_KEY_BREAK != 0 {
-            (Motion::Up, self.held.release(event.keyboard, key))
+            (Motion::Up, self.held.release(event.keyboard, position))
         } else {
-            let is_new = self.held.press(event.keyboard, key, event.time);
+            let is_new = self.held.press(event.keyboard, position, event.time);
             (Motion::Down, is_new)
         };
         if counts {
-            (self.on_key)(kind(key), motion, event.time);
+            (self.on_key)(key(position), motion, event.time);
         }
     }
 }
 
-/// By key position, so it's the same in every language. Both Enter keys count.
-fn kind(key: u32) -> KeyKind {
-    match key {
-        0x39 => KeyKind::Space,
-        0x1C | 0xE01C => KeyKind::Enter,
-        0x0E => KeyKind::Backspace,
-        _ => KeyKind::Normal,
-    }
+/// The key at this position. The numbers are the same for every keyboard and language.
+fn key(position: u32) -> Option<Key> {
+    const LETTERS_AND_SYMBOLS: [&str; 52] = [
+        "Digit1",
+        "Digit2",
+        "Digit3",
+        "Digit4",
+        "Digit5",
+        "Digit6",
+        "Digit7",
+        "Digit8",
+        "Digit9",
+        "Digit0",
+        "Minus",
+        "Equal",
+        "Backspace",
+        "Tab",
+        "KeyQ",
+        "KeyW",
+        "KeyE",
+        "KeyR",
+        "KeyT",
+        "KeyY",
+        "KeyU",
+        "KeyI",
+        "KeyO",
+        "KeyP",
+        "BracketLeft",
+        "BracketRight",
+        "Enter",
+        "ControlLeft",
+        "KeyA",
+        "KeyS",
+        "KeyD",
+        "KeyF",
+        "KeyG",
+        "KeyH",
+        "KeyJ",
+        "KeyK",
+        "KeyL",
+        "Semicolon",
+        "Quote",
+        "Backquote",
+        "ShiftLeft",
+        "Backslash",
+        "KeyZ",
+        "KeyX",
+        "KeyC",
+        "KeyV",
+        "KeyB",
+        "KeyN",
+        "KeyM",
+        "Comma",
+        "Period",
+        "Slash",
+    ];
+    const F1_TO_F10: [&str; 10] = ["F1", "F2", "F3", "F4", "F5", "F6", "F7", "F8", "F9", "F10"];
+    const NUMPAD: [&str; 13] = [
+        "Numpad7",
+        "Numpad8",
+        "Numpad9",
+        "NumpadSubtract",
+        "Numpad4",
+        "Numpad5",
+        "Numpad6",
+        "NumpadAdd",
+        "Numpad1",
+        "Numpad2",
+        "Numpad3",
+        "Numpad0",
+        "NumpadDecimal",
+    ];
+    const F13_TO_F23: [&str; 11] = [
+        "F13", "F14", "F15", "F16", "F17", "F18", "F19", "F20", "F21", "F22", "F23",
+    ];
+    let name = match position {
+        0x01 => "Escape",
+        0x02..=0x35 => LETTERS_AND_SYMBOLS[position as usize - 0x02],
+        0x36 | 0xE036 => "ShiftRight",
+        0x37 => "NumpadMultiply",
+        0x38 => "AltLeft",
+        0x39 => "Space",
+        0x3A => "CapsLock",
+        0x3B..=0x44 => F1_TO_F10[position as usize - 0x3B],
+        0x45 | 0xE045 => "NumLock",
+        0x46 => "ScrollLock",
+        0x47..=0x53 => NUMPAD[position as usize - 0x47],
+        0x54 | 0xE037 => "PrintScreen",
+        0x56 => "IntlBackslash",
+        0x57 => "F11",
+        0x58 => "F12",
+        0x59 => "NumpadEqual",
+        0x64..=0x6E => F13_TO_F23[position as usize - 0x64],
+        0x73 => "IntlRo",
+        0x76 => "F24",
+        0x7D => "IntlYen",
+        0x7E => "NumpadComma",
+        0xE010 => "MediaTrackPrevious",
+        0xE019 => "MediaTrackNext",
+        0xE01C => "NumpadEnter",
+        0xE01D => "ControlRight",
+        0xE020 => "AudioVolumeMute",
+        0xE021 => "LaunchApp2",
+        0xE022 => "MediaPlayPause",
+        0xE024 => "MediaStop",
+        0xE02E => "AudioVolumeDown",
+        0xE030 => "AudioVolumeUp",
+        0xE032 => "BrowserHome",
+        0xE035 => "NumpadDivide",
+        0xE038 => "AltRight",
+        0xE046 | 0xE11D => "Pause",
+        0xE047 => "Home",
+        0xE048 => "ArrowUp",
+        0xE049 => "PageUp",
+        0xE04B => "ArrowLeft",
+        0xE04D => "ArrowRight",
+        0xE04F => "End",
+        0xE050 => "ArrowDown",
+        0xE051 => "PageDown",
+        0xE052 => "Insert",
+        0xE053 => "Delete",
+        0xE05B => "MetaLeft",
+        0xE05C => "MetaRight",
+        0xE05D => "ContextMenu",
+        0xE065 => "BrowserSearch",
+        0xE066 => "BrowserFavorites",
+        0xE067 => "BrowserRefresh",
+        0xE068 => "BrowserStop",
+        0xE069 => "BrowserForward",
+        0xE06A => "BrowserBack",
+        0xE06B => "LaunchApp1",
+        0xE06C => "LaunchMail",
+        0xE06D => "MediaSelect",
+        _ => return None,
+    };
+    Key::from_name(name)
 }
 
 /// A number for the key's place on the keyboard, the same in every language.
@@ -244,7 +372,15 @@ fn key_position(data: &RAWKEYBOARD, scan_code: impl Fn(u16) -> u16) -> Option<u3
 fn scan_code(virtual_key: u16) -> u16 {
     // SAFETY: this function has no requirements.
     let code = unsafe { MapVirtualKeyW(u32::from(virtual_key), MAPVK_VK_TO_VSC_EX) };
-    u16::try_from(code).unwrap_or(0)
+    let code = u16::try_from(code).unwrap_or(0);
+    // Page Up to Down, Insert and Delete. Windows gives these the place of the same
+    // key on the numpad, without the mark that tells them apart.
+    let navigation = matches!(virtual_key, 0x21..=0x28 | 0x2D | 0x2E);
+    if navigation && code != 0 {
+        code | 0xE000
+    } else {
+        code
+    }
 }
 
 #[cfg(test)]
@@ -302,14 +438,67 @@ mod tests {
     }
 
     #[test]
-    fn special_keys_are_known_by_position() {
-        let kind =
-            |make_code, flags, virtual_key| kind(position(make_code, flags, virtual_key).unwrap());
-        assert_eq!(kind(0x39, 0, 0x20), KeyKind::Space);
-        assert_eq!(kind(0x1C, 0, 0x0D), KeyKind::Enter);
-        assert_eq!(kind(0x1C, RI_KEY_E0, 0x0D), KeyKind::Enter);
-        assert_eq!(kind(0x0E, 0, 0x08), KeyKind::Backspace);
-        assert_eq!(kind(0x53, RI_KEY_E0, 0x2E), KeyKind::Normal);
+    fn every_key_in_our_list_has_exactly_one_place() {
+        let found: Vec<Key> = (0..=0xE1FF).filter_map(key).collect();
+        for known in Key::all() {
+            assert!(found.contains(&known));
+        }
+        // Right Shift, Num Lock, Print Screen and Pause can each send two codes.
+        assert_eq!(found.len(), Key::all().count() + 4);
+    }
+
+    /// Asks Windows itself for the position of keys that are the same in every language.
+    #[test]
+    fn positions_match_windows() {
+        use windows::Win32::UI::Input::KeyboardAndMouse as vk;
+        for (virtual_key, name) in [
+            (vk::VK_SPACE, "Space"),
+            (vk::VK_RETURN, "Enter"),
+            (vk::VK_BACK, "Backspace"),
+            (vk::VK_TAB, "Tab"),
+            (vk::VK_ESCAPE, "Escape"),
+            (vk::VK_CAPITAL, "CapsLock"),
+            (vk::VK_LSHIFT, "ShiftLeft"),
+            (vk::VK_RSHIFT, "ShiftRight"),
+            (vk::VK_LCONTROL, "ControlLeft"),
+            (vk::VK_RCONTROL, "ControlRight"),
+            (vk::VK_LMENU, "AltLeft"),
+            (vk::VK_RMENU, "AltRight"),
+            (vk::VK_LWIN, "MetaLeft"),
+            (vk::VK_RWIN, "MetaRight"),
+            (vk::VK_APPS, "ContextMenu"),
+            (vk::VK_LEFT, "ArrowLeft"),
+            (vk::VK_UP, "ArrowUp"),
+            (vk::VK_RIGHT, "ArrowRight"),
+            (vk::VK_DOWN, "ArrowDown"),
+            (vk::VK_INSERT, "Insert"),
+            (vk::VK_DELETE, "Delete"),
+            (vk::VK_HOME, "Home"),
+            (vk::VK_END, "End"),
+            (vk::VK_PRIOR, "PageUp"),
+            (vk::VK_NEXT, "PageDown"),
+            (vk::VK_F1, "F1"),
+            (vk::VK_F10, "F10"),
+            (vk::VK_F11, "F11"),
+            (vk::VK_F12, "F12"),
+            (vk::VK_F13, "F13"),
+            (vk::VK_F23, "F23"),
+            (vk::VK_F24, "F24"),
+            (vk::VK_ADD, "NumpadAdd"),
+            (vk::VK_DIVIDE, "NumpadDivide"),
+            (vk::VK_VOLUME_UP, "AudioVolumeUp"),
+            (vk::VK_VOLUME_DOWN, "AudioVolumeDown"),
+            (vk::VK_VOLUME_MUTE, "AudioVolumeMute"),
+            (vk::VK_MEDIA_PLAY_PAUSE, "MediaPlayPause"),
+            (vk::VK_MEDIA_NEXT_TRACK, "MediaTrackNext"),
+            (vk::VK_BROWSER_BACK, "BrowserBack"),
+        ] {
+            let position = u32::from(scan_code(virtual_key.0));
+            assert!(
+                key(position) == Key::from_name(name),
+                "{name} is at {position:#x}"
+            );
+        }
     }
 
     #[test]

@@ -1,14 +1,4 @@
-use crate::Sound;
-use std::ops::Range;
-
-/// Keys that sound different from the rest.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum KeyKind {
-    Normal,
-    Space,
-    Enter,
-    Backspace,
-}
+use crate::{Key, Sound};
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Motion {
@@ -16,52 +6,73 @@ pub enum Motion {
     Up,
 }
 
-/// All recordings of one switch, loaded into memory.
-#[derive(Debug, Default)]
+/// What to play when a key moves.
+#[derive(Debug, Clone, PartialEq)]
+pub struct Choice {
+    /// Which recordings to choose from. Empty means silent.
+    pub sounds: Vec<usize>,
+    /// 1.0 is normal.
+    pub volume: f32,
+    pub speed: f32,
+}
+
+/// How much each press differs, up or down. 0.1 is 10%.
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct Variation {
+    pub speed: f32,
+    pub volume: f32,
+}
+
+/// All sounds of one switch, loaded into memory and ready to play.
+#[derive(Debug)]
 pub struct Switch {
-    sounds: Vec<Sound>,
-    groups: Vec<(KeyKind, Motion, Range<usize>)>,
+    pub(crate) sounds: Vec<Sound>,
+    /// Down and up for each key, by `Key::index`.
+    pub(crate) keys: Vec<[Choice; 2]>,
+    /// For keys that aren't in our list.
+    pub(crate) unknown: [Choice; 2],
+    pub(crate) variation: Variation,
 }
 
 impl Switch {
-    /// Adds recordings of the same movement. One of them is picked for each press.
-    pub fn add(&mut self, kind: KeyKind, motion: Motion, sounds: impl IntoIterator<Item = Sound>) {
-        let start = self.sounds.len();
-        self.sounds.extend(sounds);
-        self.groups.push((kind, motion, start..self.sounds.len()));
-    }
-
-    /// The recordings to choose from. A key without its own sounds like a normal key.
-    pub fn recordings(&self, kind: KeyKind, motion: Motion) -> Range<usize> {
-        let find = |kind| {
-            self.groups
-                .iter()
-                .find(|(k, m, range)| *k == kind && *m == motion && !range.is_empty())
-        };
-        find(kind)
-            .or_else(|| find(KeyKind::Normal))
-            .map_or(0..0, |(_, _, range)| range.clone())
+    /// Every key plays something, also one that we don't know.
+    pub fn choice(&self, key: Option<Key>, motion: Motion) -> &Choice {
+        let choices = key
+            .and_then(|key| self.keys.get(key.index()))
+            .unwrap_or(&self.unknown);
+        let [down, up] = choices;
+        match motion {
+            Motion::Down => down,
+            Motion::Up => up,
+        }
     }
 
     pub fn sounds(&self) -> &[Sound] {
         &self.sounds
     }
-}
 
-#[cfg(test)]
-mod tests {
-    use super::*;
+    pub fn variation(&self) -> Variation {
+        self.variation
+    }
 
-    #[test]
-    fn keys_without_their_own_sound_use_the_normal_one() {
-        let sound = || Sound::from_samples(vec![0.5]);
-        let mut switch = Switch::default();
-        switch.add(KeyKind::Normal, Motion::Down, [sound(), sound()]);
-        switch.add(KeyKind::Space, Motion::Down, [sound()]);
-        switch.add(KeyKind::Enter, Motion::Down, []);
-        assert_eq!(switch.recordings(KeyKind::Normal, Motion::Down), 0..2);
-        assert_eq!(switch.recordings(KeyKind::Space, Motion::Down), 2..3);
-        assert_eq!(switch.recordings(KeyKind::Enter, Motion::Down), 0..2);
-        assert!(switch.recordings(KeyKind::Space, Motion::Up).is_empty());
+    /// One group of recordings for every key, for tests.
+    #[cfg(test)]
+    pub(crate) fn simple(down: Vec<Sound>, up: Vec<Sound>) -> Self {
+        let choice = |sounds: std::ops::Range<usize>| Choice {
+            sounds: sounds.collect(),
+            volume: 1.0,
+            speed: 1.0,
+        };
+        let middle = down.len();
+        let sounds: Vec<Sound> = down.into_iter().chain(up).collect();
+        Self {
+            keys: Vec::new(),
+            unknown: [choice(0..middle), choice(middle..sounds.len())],
+            sounds,
+            variation: Variation {
+                speed: 0.03,
+                volume: 0.1,
+            },
+        }
     }
 }

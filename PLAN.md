@@ -1,7 +1,7 @@
 # Klybbi: Project Plan
 
 **Name:** Klybbi (say "KLIB-ee"). Decided on December 26, 2026. The official trademark check is still to do (section 13).
-**Status:** building, milestone 3
+**Status:** building, milestone 4
 **Business model:** free first. Klybbi 1.0 is completely free, with nothing locked and an optional **Support** button. Pro may come later, only with new things (section 18).
 **Where to get it:** our own website, not the Microsoft Store. No signing certificate for now, because there is no budget for one (section 18).
 **Platform:** Windows desktop app (Rust) for Windows 11 and Windows 10 22H2, 64-bit, plus a supporting web app in its own repo
@@ -478,7 +478,7 @@ The groups are a first guess. Set them by listening.
 
 ## 6. Shared profile format
 
-One zip file that works in both apps. Lock this format before building the web demo.
+One zip file that works in both apps. Locked at milestone 4, before building the web demo.
 
 ```text
 thocky.zip
@@ -490,7 +490,7 @@ thocky.zip
     └── ...
 ```
 
-Draft `profile.toml`:
+The exact rules are in `profile-spec/FORMAT.md` in the Windows repo: every field, key names, limits, error codes, and how the format may change later. Example `profile.toml`:
 
 ```toml
 format_version = 1

@@ -130,8 +130,8 @@ impl Mixer {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::Sound;
     use crate::limiter::CEILING;
-    use crate::{KeyKind, Motion, Sound};
 
     const HIT: Hit = Hit {
         sound: 0,
@@ -140,10 +140,8 @@ mod tests {
     };
 
     fn mixer(samples: &[f32]) -> Mixer {
-        let mut switch = Switch::default();
         let sound = Sound::from_samples(samples.to_vec());
-        switch.add(KeyKind::Normal, Motion::Down, [sound]);
-        Mixer::new(Arc::new(switch))
+        Mixer::new(Arc::new(Switch::simple(vec![sound], vec![])))
     }
 
     #[test]
