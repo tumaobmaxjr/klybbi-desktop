@@ -11,8 +11,12 @@ const LONGEST_STEP: usize = crate::SAMPLE_RATE as usize / 10;
 /// The lane that every sound continues in. See [`Mixer`].
 const MAIN: usize = 0;
 
-/// Mixes playing sounds. After `new`, nothing here allocates, waits or panics,
+/// Mixes playing sounds. Once it is made, nothing here allocates, waits or panics,
 /// so it is safe to use in the audio callback.
+///
+/// Each playing sound keeps its own switch, so choosing another one never cuts a sound
+/// off. Someone else must also keep every switch until its last sound has ended.
+/// Otherwise its memory would be freed in the audio callback, which takes too long.
 ///
 /// Sound is made in steps. The main lane is written at the start of each step. A
 /// sound that starts later in the step can't be added there any more, so it starts
@@ -20,7 +24,6 @@ const MAIN: usize = 0;
 /// always sound exactly as if everything had been in the main lane.
 #[derive(Debug)]
 pub struct Mixer {
-    switch: Arc<Switch>,
     voices: [Option<Voice>; MAX_VOICES],
     limiter: Limiter,
     /// The limiter as it was at the start of this step.
@@ -29,8 +32,9 @@ pub struct Mixer {
     step: Box<[Total]>,
 }
 
-#[derive(Debug, Clone, Copy, PartialEq)]
+#[derive(Debug)]
 struct Voice {
+    switch: Arc<Switch>,
     hit: Hit,
     position: f64,
     lane: usize,
@@ -42,27 +46,29 @@ struct Total {
     written: f32,
 }
 
-impl Mixer {
-    pub fn new(switch: Arc<Switch>) -> Self {
+impl Default for Mixer {
+    fn default() -> Self {
         Self {
-            switch,
-            voices: [None; MAX_VOICES],
+            voices: [const { None }; MAX_VOICES],
             limiter: Limiter::default(),
             limiter_before: Limiter::default(),
             step: vec![Total::default(); LONGEST_STEP].into(),
         }
     }
+}
 
+impl Mixer {
     /// Starts a sound at the next `render` of this lane. When all voices are busy,
     /// the one that has played the longest is replaced.
-    pub fn play(&mut self, lane: usize, hit: Hit) {
-        let played = |voice: &Option<Voice>| voice.map_or(f64::INFINITY, |voice| voice.position);
+    pub fn play(&mut self, lane: usize, switch: Arc<Switch>, hit: Hit) {
+        let played = |voice: &Option<Voice>| voice.as_ref().map_or(f64::INFINITY, |v| v.position);
         let voice = self
             .voices
             .iter_mut()
             .max_by(|a, b| played(a).total_cmp(&played(b)));
         if let Some(voice) = voice {
             *voice = Some(Voice {
+                switch,
                 hit,
                 position: 0.0,
                 lane,
@@ -110,7 +116,7 @@ impl Mixer {
             if voice.lane != lane {
                 continue;
             }
-            match self.switch.sounds().get(voice.hit.sound) {
+            match voice.switch.sounds().get(voice.hit.sound) {
                 Some(sound) if voice.position < sound.samples().len() as f64 => {
                     mix += sound.at(voice.position) * voice.hit.volume;
                     // Never stands still, so every sound ends.
@@ -139,23 +145,23 @@ mod tests {
         volume: 1.0,
     };
 
-    fn mixer(samples: &[f32]) -> Mixer {
+    fn switch(samples: &[f32]) -> Arc<Switch> {
         let sound = Sound::from_samples(samples.to_vec());
-        Mixer::new(Arc::new(Switch::simple(vec![sound], vec![])))
+        Arc::new(Switch::simple(vec![sound], vec![]))
     }
 
     #[test]
     fn silent_until_a_key_is_pressed() {
         let mut out = [9.0; 8];
-        mixer(&[0.25; 4]).render(MAIN, &mut out, 2);
+        Mixer::default().render(MAIN, &mut out, 2);
         assert_eq!(out, [0.0; 8]);
     }
 
     #[test]
     fn plays_once_on_every_channel_then_stops() {
-        let mut mixer = mixer(&[0.25, 0.5]);
+        let (mut mixer, switch) = (Mixer::default(), switch(&[0.25, 0.5]));
         let mut out = [9.0; 8];
-        mixer.play(MAIN, HIT);
+        mixer.play(MAIN, Arc::clone(&switch), HIT);
         mixer.render(MAIN, &mut out, 2);
         assert_eq!(out, [0.25, 0.25, 0.5, 0.5, 0.0, 0.0, 0.0, 0.0]);
         assert!(mixer.is_silent());
@@ -163,25 +169,43 @@ mod tests {
 
     #[test]
     fn a_new_key_does_not_cut_off_the_last_one() {
-        let mut mixer = mixer(&[0.25; 4]);
+        let (mut mixer, switch) = (Mixer::default(), switch(&[0.25; 4]));
         let (mut first, mut second) = ([0.0; 2], [0.0; 4]);
-        mixer.play(MAIN, HIT);
+        mixer.play(MAIN, Arc::clone(&switch), HIT);
         mixer.render(MAIN, &mut first, 1);
-        mixer.play(MAIN, HIT);
+        mixer.play(MAIN, Arc::clone(&switch), HIT);
         mixer.render(MAIN, &mut second, 1);
         assert_eq!(second, [0.5, 0.5, 0.25, 0.25]);
     }
 
     #[test]
+    fn another_switch_does_not_cut_off_the_last_sound() {
+        let (first, second) = (switch(&[0.25; 3]), switch(&[0.5; 1]));
+        let mut mixer = Mixer::default();
+        let mut out = [0.0; 1];
+        mixer.play(MAIN, Arc::clone(&first), HIT);
+        mixer.render(MAIN, &mut out, 1);
+        mixer.play(MAIN, Arc::clone(&second), HIT);
+        let mut out = [0.0; 3];
+        mixer.render(MAIN, &mut out, 1);
+        assert_eq!(out, [0.75, 0.25, 0.0]);
+        // Nothing holds on to a switch after its last sound.
+        assert_eq!(
+            (Arc::strong_count(&first), Arc::strong_count(&second)),
+            (1, 1)
+        );
+    }
+
+    #[test]
     fn volume_and_speed_change_the_sound() {
-        let mut mixer = mixer(&[0.4; 100]);
+        let (mut mixer, switch) = (Mixer::default(), switch(&[0.4; 100]));
         let mut out = [0.0; 100];
         let hit = Hit {
             speed: 2.0,
             volume: 0.5,
             ..HIT
         };
-        mixer.play(MAIN, hit);
+        mixer.play(MAIN, Arc::clone(&switch), hit);
         mixer.render(MAIN, &mut out, 1);
         assert!(out[1..49].iter().all(|sample| (sample - 0.2).abs() < 1e-6));
         assert!(out[50..].iter().all(|sample| *sample == 0.0));
@@ -189,9 +213,9 @@ mod tests {
 
     #[test]
     fn many_keys_at_once_stay_under_the_ceiling() {
-        let mut mixer = mixer(&[1.0, -1.0, 0.7]);
+        let (mut mixer, switch) = (Mixer::default(), switch(&[1.0, -1.0, 0.7]));
         for _ in 0..200 {
-            mixer.play(MAIN, HIT);
+            mixer.play(MAIN, Arc::clone(&switch), HIT);
         }
         let mut out = [0.0; 3];
         mixer.render(MAIN, &mut out, 1);
@@ -201,11 +225,11 @@ mod tests {
 
     #[test]
     fn when_full_the_oldest_voice_is_replaced() {
-        let mut mixer = mixer(&[0.01; 100]);
-        mixer.play(MAIN, HIT);
+        let (mut mixer, switch) = (Mixer::default(), switch(&[0.01; 100]));
+        mixer.play(MAIN, Arc::clone(&switch), HIT);
         mixer.render(MAIN, &mut [0.0; 50], 1);
         for _ in 0..MAX_VOICES {
-            mixer.play(MAIN, HIT);
+            mixer.play(MAIN, Arc::clone(&switch), HIT);
         }
         let mut voices = mixer.voices.iter().flatten();
         assert!(voices.all(|voice| voice.position == 0.0));
@@ -213,9 +237,9 @@ mod tests {
 
     #[test]
     fn a_sound_waits_until_its_lane_was_played() {
-        let mut mixer = mixer(&[0.25, 0.5]);
+        let (mut mixer, switch) = (Mixer::default(), switch(&[0.25, 0.5]));
         let mut out = [0.0; 1];
-        mixer.play(1, HIT);
+        mixer.play(1, Arc::clone(&switch), HIT);
         mixer.render(1, &mut out, 1);
         mixer.render(MAIN, &mut out, 1);
         assert_eq!(out, [0.0]);
@@ -230,7 +254,8 @@ mod tests {
     fn lanes_together_sound_like_one() {
         const STEP: usize = 64;
         let samples: Vec<f32> = (0..500).map(|i| (i as f32 * 0.3).sin() * 0.7).collect();
-        let (mut one, mut many) = (mixer(&samples), mixer(&samples));
+        let switch = switch(&samples);
+        let (mut one, mut many) = (Mixer::default(), Mixer::default());
         for step in 0..40 {
             let hits = [0, 1, 2].map(|lane| Hit {
                 speed: 0.97 + 0.01 * ((step + lane) % 7) as f32,
@@ -239,7 +264,7 @@ mod tests {
             });
             let mut expected = [0.0; STEP];
             for hit in hits {
-                one.play(MAIN, hit);
+                one.play(MAIN, Arc::clone(&switch), hit);
             }
             one.render(MAIN, &mut expected, 1);
 
@@ -248,7 +273,7 @@ mod tests {
             many.move_to_main(2);
             for (lane, hit) in hits.into_iter().enumerate() {
                 let mut out = [0.0; STEP];
-                many.play(lane, hit);
+                many.play(lane, Arc::clone(&switch), hit);
                 many.render(lane, &mut out, 1);
                 for (total, out) in total.iter_mut().zip(out) {
                     *total += out;

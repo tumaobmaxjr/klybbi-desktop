@@ -13,9 +13,13 @@ Speed comes first: a key press must sound instant. Measure the delay before and 
 - `design-wasm/`: the sound design code as WebAssembly for the website. `check.mjs` compares it with the app.
 - `engine/`: always running. Listens to keys and plays sound. No internet code.
   - `input.rs`: Raw Input. Which key was pressed is used at that moment to choose a sound, and never leaves the input thread.
+  - `app.rs`: ties everything together on the main thread, which hears the keys. Nothing there may wait.
   - `audio.rs`: the audio thread and its callback. `output.rs`: the connection to the speakers.
+  - `tray.rs`: the icon near the clock. `link.rs`: starts the panel and talks to it. `config.rs`: saved settings.
   - `examples/measure_delay.rs`: measures the delay. Start the engine first.
-- `panel/`: starts at milestone 6. The only part that may go online, and only to check for updates.
+- `link/`: the messages between engine and panel.
+- `panel/`: the corner panel, its own program that closes completely. The engine starts it, so build both. The only part that may go online, and only to check for updates.
+  - `theme.rs`: colors, font and sizes. `widgets.rs`: buttons that look like keys. `panel.rs`: what is on the panel. `window.rs`: where it opens.
 - `profile-spec/`: the sound pack format (`FORMAT.md`), designed sounds and links (`DESIGN.md`), and test files. The website uses the same ones, so never change what an existing pack, design or link does.
 - `profiles/`: built-in sounds. Each folder is built into the app, and is listed in `CREDITS.md` with its license. `engine/examples/export_switches.rs` writes them for the website.
 

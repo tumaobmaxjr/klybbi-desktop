@@ -37,6 +37,12 @@ impl Touch {
         }
     }
 
+    /// Uses another switch from the next key on.
+    pub fn change_switch(&mut self, switch: Arc<Switch>) {
+        self.switch = switch;
+        self.last_sound = usize::MAX;
+    }
+
     /// `time` is in nanoseconds, and `key` is `None` for a key we don't know.
     ///
     /// Returns `None` if this movement is silent.

@@ -5,7 +5,7 @@ use crate::clock;
 use crate::output::{Output, Wake};
 use anyhow::{Context, Result};
 use assert_no_alloc::assert_no_alloc;
-use klybbi_core::{Hit, Mixer};
+use klybbi_core::{Hit, Mixer, Switch};
 use rtrb::{Consumer, Producer, RingBuffer};
 use std::sync::Arc;
 use std::time::Duration;
@@ -27,10 +27,11 @@ const MAIN_LANE: usize = 0;
 const RETRY: Duration = Duration::from_millis(500);
 
 /// Asks for one sound. It says which sound to play, never which key was pressed.
-#[derive(Debug, Clone, Copy)]
-pub struct Play {
-    pub hit: Hit,
-    pub pressed_at: u64,
+#[derive(Debug)]
+struct Play {
+    switch: Arc<Switch>,
+    hit: Hit,
+    pressed_at: u64,
 }
 
 /// For measuring. It never says which key was pressed.
@@ -45,6 +46,9 @@ pub enum Report {
 pub struct Audio {
     queue: Producer<Play>,
     wake: Arc<Wake>,
+    switch: Arc<Switch>,
+    /// Switches that may still be playing. They are freed here, never on the audio thread.
+    old_switches: Vec<Arc<Switch>>,
 }
 
 impl Audio {
@@ -52,10 +56,10 @@ impl Audio {
     /// device again by itself after unplugging or sleep.
     ///
     /// `reports` is only for measuring.
-    pub fn start(mixer: Mixer, reports: Option<Producer<Report>>) -> Result<Self> {
+    pub fn start(switch: Arc<Switch>, reports: Option<Producer<Report>>) -> Result<Self> {
         let (queue, messages) = RingBuffer::new(QUEUE_SIZE);
         let mut callback = Callback {
-            mixer,
+            mixer: Mixer::default(),
             messages,
             reports,
         };
@@ -74,14 +78,35 @@ impl Audio {
                 }
             })
             .context("couldn't start the audio thread")?;
-        Ok(Self { queue, wake })
+        Ok(Self {
+            queue,
+            wake,
+            switch,
+            old_switches: Vec::new(),
+        })
+    }
+
+    /// Plays the next sounds with another switch. Sounds that are playing go on.
+    pub fn change_switch(&mut self, switch: Arc<Switch>) {
+        forget_silent(&mut self.old_switches);
+        let old = std::mem::replace(&mut self.switch, switch);
+        self.old_switches.push(old);
     }
 
     /// Never waits. If the queue is full, the sound is dropped.
-    pub fn play(&mut self, message: Play) {
-        let _ = self.queue.push(message);
+    pub fn play(&mut self, hit: Hit, pressed_at: u64) {
+        let _ = self.queue.push(Play {
+            switch: Arc::clone(&self.switch),
+            hit,
+            pressed_at,
+        });
         self.wake.wake();
     }
+}
+
+/// Frees the switches that nothing plays any more.
+fn forget_silent(switches: &mut Vec<Arc<Switch>>) {
+    switches.retain(|switch| Arc::strong_count(switch) > 1);
 }
 
 /// Sets up COM and asks Windows to run this thread before normal programs.
@@ -160,7 +185,7 @@ impl Callback {
             if delay > TOO_LATE_NS {
                 continue;
             }
-            self.mixer.play(lane, message.hit);
+            self.mixer.play(lane, message.switch, message.hit);
             self.report(Report::Delay(delay));
         }
         self.mixer.render(lane, out, channels);
@@ -174,26 +199,28 @@ mod tests {
 
     const NOW: u64 = 10_000_000_000;
 
-    const PLAY: Play = Play {
-        hit: Hit {
-            sound: 0,
-            speed: 1.02,
-            volume: 1.1,
-        },
-        pressed_at: NOW,
-    };
+    fn switch() -> Arc<Switch> {
+        let profile = crate::builtin::load(crate::builtin::FIRST).unwrap();
+        Arc::new(profile.unwrap().switch)
+    }
+
+    fn play(switch: &Arc<Switch>) -> Play {
+        Play {
+            switch: Arc::clone(switch),
+            hit: Hit {
+                sound: 0,
+                speed: 1.02,
+                volume: 1.1,
+            },
+            pressed_at: NOW,
+        }
+    }
 
     fn callback() -> (Producer<Play>, Consumer<Report>, Callback) {
-        let switch = Arc::new(
-            crate::builtin::load(crate::builtin::FIRST)
-                .unwrap()
-                .unwrap()
-                .switch,
-        );
         let (queue, messages) = RingBuffer::new(QUEUE_SIZE);
         let (reports, measured) = RingBuffer::new(QUEUE_SIZE);
         let callback = Callback {
-            mixer: Mixer::new(switch),
+            mixer: Mixer::default(),
             messages,
             reports: Some(reports),
         };
@@ -203,17 +230,39 @@ mod tests {
     #[test]
     fn a_full_queue_plays_without_allocating() {
         let (mut queue, mut measured, mut callback) = callback();
-        while queue.push(PLAY).is_ok() {}
+        let switch = switch();
+        while queue.push(play(&switch)).is_ok() {}
         let mut out = [0.0; 960];
         assert_no_alloc(|| callback.run(MAIN_LANE, &mut out, 2, NOW + 1));
         assert!(out.iter().any(|sample| *sample != 0.0));
         assert_eq!(measured.pop(), Ok(Report::Delay(1)));
     }
 
+    /// Changing the switch while typing must not free memory on the audio thread.
+    #[test]
+    fn an_old_switch_is_kept_until_its_last_sound_ended() {
+        let (mut queue, _measured, mut callback) = callback();
+        let mut old = vec![switch()];
+        queue.push(play(&old[0])).unwrap();
+        forget_silent(&mut old);
+        assert_eq!(old.len(), 1, "its sound still waits");
+
+        let mut out = vec![0.0; 9_600];
+        callback.run(MAIN_LANE, &mut out[..960], 2, NOW);
+        forget_silent(&mut old);
+        assert_eq!(old.len(), 1, "its sound still plays");
+
+        while !callback.mixer.is_silent() {
+            assert_no_alloc(|| callback.run(MAIN_LANE, &mut out, 2, NOW));
+        }
+        forget_silent(&mut old);
+        assert!(old.is_empty());
+    }
+
     #[test]
     fn late_keys_are_dropped() {
         let (mut queue, mut measured, mut callback) = callback();
-        queue.push(PLAY).unwrap();
+        queue.push(play(&switch())).unwrap();
         let mut out = [0.0; 960];
         assert!(callback.has_work(MAIN_LANE));
         callback.run(MAIN_LANE, &mut out, 2, NOW + TOO_LATE_NS + 1);
@@ -224,17 +273,13 @@ mod tests {
 
     #[test]
     fn ten_keys_at_once_are_not_too_loud() {
-        let switch = Arc::new(
-            crate::builtin::load(crate::builtin::FIRST)
-                .unwrap()
-                .unwrap()
-                .switch,
-        );
+        let switch = switch();
         let mut touch = Touch::new(Arc::clone(&switch), 3);
-        let mut mixer = Mixer::new(switch);
+        let mut mixer = Mixer::default();
         for _ in 0..10 {
             mixer.play(
                 MAIN_LANE,
+                Arc::clone(&switch),
                 touch.hit(Key::from_name("Space"), Motion::Down, 0).unwrap(),
             );
         }
