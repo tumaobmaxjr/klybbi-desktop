@@ -40,7 +40,8 @@ pub struct Profile {
 }
 
 /// The five sound groups. Each one has its own color in the app.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, serde::Serialize)]
+#[serde(rename_all = "lowercase")]
 pub enum Category {
     Creamy,
     Thocky,

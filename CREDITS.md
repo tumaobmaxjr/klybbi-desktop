@@ -11,3 +11,33 @@ Every built-in recording is listed here with proof of its license.
 - **License checked:** December 26, 2026, in the repo's `LICENSE.md`
 - **Changes:** converted from 44.1 kHz MP3 to 48 kHz 16-bit mono WAV, trimmed the quiet part before each click (1 to 30 ms), short fades at both ends, and changed the volume of each file so they fit together. The Enter release was left out because it was recorded much quieter than the others.
 - **Still to do:** the license doesn't mention the recordings separately, so ask the author to confirm it covers them
+
+## Bamboo
+
+- **Recorded from:** Holy Panda
+- **Source:** kbsim by Thomas Lai, https://github.com/tplai/kbsim
+- **Files used:** in `src/assets/audio/holypanda/`, all of `press/`, and `BACKSPACE.mp3` and `GENERIC.mp3` from `release/`, at commit `ba103f3b0afa9dab80447aa2e7e2ed80b6bd80e4`
+- **License:** MIT, full text in `profiles/bamboo/LICENSE-kbsim.md`
+- **License checked:** December 26, 2026, in the repo's `LICENSE.md`
+- **Changes:** converted from 44.1 kHz MP3 to 48 kHz 16-bit mono WAV, trimmed the quiet part before each sound (1 to 28 ms, for Space also a soft first touch), cut the rumble after the normal release and the hiss after Space, short fades at both ends, and changed the volume of each file so they fit together. The Space and Enter releases were left out because the recordings are cut off.
+- **Still to do:** the same question to the author as for Custard
+
+## Pepper
+
+- **Recorded from:** Cherry MX Black
+- **Source:** kbsim by Thomas Lai, https://github.com/tplai/kbsim
+- **Files used:** in `src/assets/audio/mxblack/`, all of `press/` and all of `release/` except `ENTER.mp3`, at commit `ba103f3b0afa9dab80447aa2e7e2ed80b6bd80e4`
+- **License:** MIT, full text in `profiles/pepper/LICENSE-kbsim.md`
+- **License checked:** December 26, 2026, in the repo's `LICENSE.md`
+- **Changes:** converted from 44.1 kHz MP3 to 48 kHz 16-bit mono WAV, trimmed the quiet part before each sound (3 to 26 ms) and a second knock at the end of the Space release, short fades at both ends, and changed the volume of each file so they fit together. The Enter release was left out because it is mostly hiss.
+- **Still to do:** the same question to the author as for Custard
+
+## Thunder
+
+- **Recorded from:** Kailh Box Navy
+- **Source:** kbsim by Thomas Lai, https://github.com/tplai/kbsim
+- **Files used:** in `src/assets/audio/boxnavy/`, all of `press/` and `release/`, at commit `ba103f3b0afa9dab80447aa2e7e2ed80b6bd80e4`
+- **License:** MIT, full text in `profiles/thunder/LICENSE-kbsim.md`
+- **License checked:** December 26, 2026, in the repo's `LICENSE.md`
+- **Changes:** converted from 44.1 kHz MP3 to 48 kHz 16-bit mono WAV, trimmed the quiet part before each sound (1 to 36 ms), short fades at both ends, and changed the volume of each file so they fit together. In the Space press, the click is 8 dB louder and 14 ms of near silence between the click and the landing was cut out.
+- **Still to do:** the same question to the author as for Custard

@@ -17,7 +17,7 @@ Speed comes first: a key press must sound instant. Measure the delay before and 
   - `examples/measure_delay.rs`: measures the delay. Start the engine first.
 - `panel/`: starts at milestone 6. The only part that may go online, and only to check for updates.
 - `profile-spec/`: the sound pack format (`FORMAT.md`), designed sounds and links (`DESIGN.md`), and test files. The website uses the same ones, so never change what an existing pack, design or link does.
-- `profiles/`: built-in sounds. Each one is listed in `CREDITS.md` with its license.
+- `profiles/`: built-in sounds. Each folder is built into the app, and is listed in `CREDITS.md` with its license. `engine/examples/export_switches.rs` writes them for the website.
 
 ## Checks
 

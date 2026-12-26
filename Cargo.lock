@@ -340,6 +340,7 @@ dependencies = [
  "cpal",
  "klybbi-core",
  "rtrb",
+ "serde_json",
  "windows",
  "zip",
 ]

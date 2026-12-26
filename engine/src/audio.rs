@@ -184,7 +184,12 @@ mod tests {
     };
 
     fn callback() -> (Producer<Play>, Consumer<Report>, Callback) {
-        let switch = Arc::new(crate::builtin::custard().unwrap().switch);
+        let switch = Arc::new(
+            crate::builtin::load(crate::builtin::FIRST)
+                .unwrap()
+                .unwrap()
+                .switch,
+        );
         let (queue, messages) = RingBuffer::new(QUEUE_SIZE);
         let (reports, measured) = RingBuffer::new(QUEUE_SIZE);
         let callback = Callback {
@@ -219,7 +224,12 @@ mod tests {
 
     #[test]
     fn ten_keys_at_once_are_not_too_loud() {
-        let switch = Arc::new(crate::builtin::custard().unwrap().switch);
+        let switch = Arc::new(
+            crate::builtin::load(crate::builtin::FIRST)
+                .unwrap()
+                .unwrap()
+                .switch,
+        );
         let mut touch = Touch::new(Arc::clone(&switch), 3);
         let mut mixer = Mixer::new(switch);
         for _ in 0..10 {
