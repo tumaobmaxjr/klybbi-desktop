@@ -2,7 +2,7 @@
 
 **Name:** Klybbi (say "KLIB-ee"). Decided on December 26, 2026. The official trademark check is still to do (section 13).
 **Status:** building, milestone 6
-**Business model:** free first. Klybbi 1.0 is completely free, with nothing locked and an optional **Support** button. Pro may come later, only with new things (section 18).
+**Business model:** paid, one payment with a license key. Decided on December 27, 2026. Price, trial and payment company are not decided yet (section 18).
 **Where to get it:** our own website, not the Microsoft Store. No signing certificate for now, because there is no budget for one (section 18).
 **Platform:** Windows desktop app (Rust) for Windows 11 and Windows 10 22H2, 64-bit, plus a supporting web app in its own repo
 
@@ -183,7 +183,7 @@ Key press -> Raw Input (main thread) -> lock-free queue -> Mixer (audio thread) 
 | **3D sound** | On headphones, each key seems to come from its real place on your desk: left or right, near or far, in front of you and below. |
 | **Tone dial** | One slider from deep "thock" to sharp "clack", using a simple filter in the mixer |
 | **Visualizer** | A small overlay that pulses and ripples as you type. Off by default. |
-| **24 switches** | Grouped by how they sound, with favorites and previews. The corner panel shows your 3 favorites. |
+| **24 switches** | Grouped by how they sound, with previews |
 | **Natural strength** | The first key after a pause sounds a little stronger, and fast typing sounds a little lighter |
 | **Every key is different** | Each key has its own slight tone from its row and place, so typing never sounds like one sound repeated |
 | **Night mode** | Between two times, sounds become softer and deeper instead of silent. Off by default. |
@@ -194,39 +194,33 @@ Key press -> Raw Input (main thread) -> lock-free queue -> Mixer (audio thread) 
 
 Keeby is the inspiration for this feel. The look, sounds, text and code must all be our own.
 
-### Corner panel: the main way to customize
+### Corner panel: a small menu
 
-Clicking the Klybbi icon near the clock opens a small panel just above the taskbar. Changes are heard right away, with no Save button.
+Clicking the Klybbi icon near the clock opens a small panel just above the taskbar, about as big as a menu. Changes are heard right away, with no Save button.
 
 ```text
-+--------------------------------+
-|  Klybbi        [pin]  [ ON  ]  |
-|                                |
-|  [Custard] [Bluebird] [Plum]   |
-|  [ All 24 switches... ]        |
-|  [ + Create your own sound ]   |
-|                                |
-|  Volume   ------o----          |
-|  Tone     thock --o------ clack|
-|                                |
-|  Release sounds       [ ON  ]  |
-|  Space  [Off] [Stereo] [3D]    |
-|  Visualizer           [ OFF ]  |
-|                                |
-|  Play through  [ Headphones v] |
-|  [ Customize keys ] [ Rules ]  |
-+--------------------------------+
-              taskbar    ^  (o)  clock
++--------------------------+
+| Klybbi            [ On ] |
+|                          |
+| (s) Bamboo        Thocky |
+|[(s) Custard       Creamy]|
+| (s) Pepper        Clacky |
+| (s) Thunder       Clicky |
+| ------------------------ |
+| Volume   ------o----     |
++--------------------------+
+        taskbar    ^  (o)  clock
 ```
 
-- **Left-click** the icon to open or close the panel. **Right-click** for Mute, Mute for 1 hour, Customize keys and Exit.
-- Clicking outside the panel or pressing Esc closes it, unless it is pinned with the pin button.
-- The three buttons are the user's favorites. **All 24 switches** opens a list grouped by sound: Creamy, Thocky, Clacky, Clicky and Quiet, with a preview, a favorite star and **Surprise me**.
+- `(s)` is a small drawn switch, the same one as on the website. Only the chosen one shows its color.
+- **Only three things are on the panel:** on/off, the switches and the volume. Everything else goes in the right-click menu or in a **Settings** window, which comes with the first thing that needs it: tone, Stereo and 3D, visualizer, play through, rules, customize keys and the Sound Maker.
+- **Left-click** the icon to open or close the panel. **Right-click** for Mute, Mute for 1 hour, Release sounds, Settings (later) and Exit.
+- Clicking outside the panel or pressing Esc closes it.
 - Picking a switch plays a short preview.
-- **3D** shows a small "best with headphones" note. If speakers are in use, Klybbi suggests Stereo but lets the user choose.
+- When there are more switches than fit, the list scrolls and is grouped by sound: Creamy, Thocky, Clacky, Clicky and Quiet.
 - The mouse wheel changes the volume while the pointer is over the panel.
 - When Klybbi is quiet because of a rule, the panel says why, such as "Muted: microphone in use".
-- "Create your own sound" opens the Sound Maker. While the panel is pinned, sound files and sound packs can also be dropped on it.
+- **3D** shows a small "best with headphones" note. If speakers are in use, Klybbi suggests Stereo but lets the user choose.
 - The panel works with the keyboard alone and with Windows Narrator, and follows the Windows light or dark theme.
 - It opens in the right place with different screen sizes, display scaling and several monitors.
 - **First run:** Windows may hide new icons behind the `^` arrow. Open the panel automatically once and show how to drag the icon beside the clock.
@@ -743,7 +737,8 @@ Read each one's `SKILL.md` and scripts before installing. The ones for milestone
 
 - [x] App name: **Klybbi**, as long as the trademark check is clear
 - [x] Sounds: **start with free-licensed recordings**, then add our own
-- [x] Free or paid: **free first, with nothing locked.** Pro may come later, only with new things (decided December 26, 2026)
+- [x] Free or paid: **paid, one payment with a license key** (decided December 27, 2026, before that: free first)
+- [ ] Price, trial and payment company (section 18)
 - [ ] Smaller 1.0: move Record, the visualizer and small extras to 1.1 (section 7)
 - [ ] The 24 cute switch names (section 4)
 - [x] Where to get it: **our own website, without the Microsoft Store**
@@ -1073,7 +1068,9 @@ Minimalist: black, white and gray, with one quiet color that comes from the chos
 - The app and website share these colors and follow the person's light or dark setting.
 - The mascot is black in light mode and white in dark mode. Its shape is not decided (section 13).
 
-## 18. Free first, Pro later
+## 18. Selling Klybbi
+
+> **Changed on December 27, 2026:** Klybbi will be a paid app: one payment, no subscription, and a license key by email. Everything below was written for a free app and is rewritten once the price and the trial are decided. Until then, the parts that still count are "How it could work", the fees and "Before the first sale".
 
 **Decided on December 26, 2026:** Klybbi 1.0 is completely free. No trial, no account, no ads and nothing locked. Pro may come later, only if many people use the app.
 

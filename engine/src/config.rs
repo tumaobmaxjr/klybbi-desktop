@@ -5,7 +5,6 @@
 
 use crate::builtin;
 use anyhow::{Context, Result};
-use klybbi_link::MOST_FAVORITES;
 use serde::{Deserialize, Serialize};
 use std::fs::{self, File};
 use std::io::Write;
@@ -29,7 +28,6 @@ pub struct Settings {
     pub volume: u8,
     pub release_sounds: bool,
     pub switch: String,
-    pub favorites: Vec<String>,
     /// The panel has opened by itself, which it does only the first time.
     pub welcomed: bool,
     /// The explanation for new users was read.
@@ -43,7 +41,6 @@ impl Default for Settings {
             volume: NORMAL_VOLUME,
             release_sounds: true,
             switch: builtin::FIRST.into(),
-            favorites: ["custard", "bamboo", "thunder"].map(Into::into).into(),
             welcomed: false,
             understood: false,
         }
@@ -56,19 +53,7 @@ impl Settings {
         let settings = read(&file(folder)).or_else(|| read(&backup(folder)));
         let mut settings = settings.unwrap_or_default();
         settings.volume = settings.volume.min(LOUDEST);
-        let favorites = std::mem::take(&mut settings.favorites);
-        settings.set_favorites(favorites);
         settings
-    }
-
-    /// Keeps the first three, each one once.
-    pub fn set_favorites(&mut self, favorites: Vec<String>) {
-        self.favorites.clear();
-        for favorite in favorites {
-            if !self.favorites.contains(&favorite) && self.favorites.len() < MOST_FAVORITES {
-                self.favorites.push(favorite);
-            }
-        }
     }
 
     /// What each sound is multiplied with. Ears hear small steps better when it is quiet,
@@ -237,11 +222,10 @@ mod tests {
     fn odd_values_are_corrected() {
         let folder = Folder::new("odd");
         fs::create_dir_all(&folder.0).unwrap();
-        let text = "volume = 250\nfavorites = ['a', 'a', 'b', 'c', 'd']\nfrom_the_future = 1";
+        let text = "volume = 250\nfrom_the_future = 1";
         fs::write(file(&folder.0), text).unwrap();
         let settings = Settings::load(&folder.0);
         assert_eq!(settings.volume, 100);
-        assert_eq!(settings.favorites, ["a", "b", "c"]);
         assert!(settings.on);
     }
 

@@ -1,9 +1,9 @@
 //! Every button is a key: it stands up until it is pressed or turned on.
 
-use crate::theme::{Colors, regular};
+use crate::theme::{Colors, SMALL, TEXT, medium, regular};
 use eframe::egui::{
-    Align2, Color32, CursorIcon, FontId, Mesh, Painter, Pos2, Rect, Response, Sense, Shape, Slider,
-    Stroke, StrokeKind, Ui, UiBuilder, Vec2, WidgetInfo, WidgetType, pos2, vec2,
+    Align2, Color32, CursorIcon, FontId, Painter, Rect, Response, Sense, Shape, Slider, Stroke,
+    StrokeKind, Ui, UiBuilder, Vec2, WidgetInfo, WidgetType, pos2, vec2,
 };
 
 const ROUND: f32 = 8.0;
@@ -11,12 +11,10 @@ const ROUND: f32 = 8.0;
 const TRAVEL: f32 = 2.0;
 
 pub enum Look {
-    /// A key that only does something, such as "All switches".
+    /// A key that only does something, such as "Got it".
     Plain,
     /// A key that is on or off. When it is on, it stays down in this color.
     Toggle(bool, Color32),
-    /// Also on or off, but only its picture shows it.
-    Marked(bool),
 }
 
 pub fn colors(ui: &Ui) -> &'static Colors {
@@ -29,31 +27,22 @@ pub fn row(ui: &mut Ui, height: f32) -> Rect {
     ui.allocate_exact_size(size, Sense::hover()).0
 }
 
-/// `name` is what screen readers say. `paint` gets the place for the content and its color.
-pub fn key(
-    ui: &Ui,
-    place: Rect,
-    name: &str,
-    look: &Look,
-    paint: impl FnOnce(&Painter, Rect, Color32),
-) -> Response {
+/// A key with one word on it. `name` is what screen readers say.
+pub fn key(ui: &Ui, place: Rect, name: &str, word: &str, look: &Look) -> Response {
     let colors = colors(ui);
-    let response = ui
-        .interact(place, ui.id().with(name), Sense::click())
-        .on_hover_cursor(CursorIcon::PointingHand);
-    response.widget_info(|| match look {
-        Look::Plain => WidgetInfo::labeled(WidgetType::Button, true, name),
-        Look::Toggle(on, _) | Look::Marked(on) => {
-            WidgetInfo::selected(WidgetType::Button, true, *on, name)
-        }
-    });
-
-    let painter = ui.painter();
-    let (fill, content) = match look {
-        Look::Toggle(true, color) => (*color, colors.key),
-        _ => (colors.key, colors.text),
+    let response = button(
+        ui,
+        place,
+        name,
+        match look {
+            Look::Plain => None,
+            Look::Toggle(on, _) => Some(*on),
+        },
+    );
+    let (on, fill, content) = match look {
+        Look::Toggle(true, color) => (true, *color, colors.key),
+        _ => (false, colors.key, colors.text),
     };
-    let on = matches!(look, Look::Toggle(true, _));
     let line = if on {
         fill
     } else if response.hovered() {
@@ -61,6 +50,7 @@ pub fn key(
     } else {
         colors.line
     };
+    let painter = ui.painter();
     let shown = if on || response.is_pointer_button_down_on() {
         let down = place.with_min_y(place.min.y + TRAVEL);
         painter.rect(
@@ -70,7 +60,7 @@ pub fn key(
             Stroke::new(1.0, line),
             StrokeKind::Inside,
         );
-        down.shrink(1.0)
+        down
     } else {
         // The thicker line below is the side of the key.
         painter.rect_filled(place, ROUND, line);
@@ -78,31 +68,124 @@ pub fn key(
         painter.rect_filled(top, ROUND - 1.0, fill);
         top
     };
-    paint(painter, shown, content);
+    let at = shown.center();
+    painter.text(at, Align2::CENTER_CENTER, word, medium(SMALL), content);
     if response.has_focus() {
         focus(painter, place, colors);
     }
     response
 }
 
+/// A place to click. `on` is `None` if it can't be on or off.
+fn button(ui: &Ui, place: Rect, name: &str, on: Option<bool>) -> Response {
+    let response = ui
+        .interact(place, ui.id().with(name), Sense::click())
+        .on_hover_cursor(CursorIcon::PointingHand);
+    response.widget_info(|| match on {
+        None => WidgetInfo::labeled(WidgetType::Button, true, name),
+        Some(on) => WidgetInfo::selected(WidgetType::Button, true, on, name),
+    });
+    response
+}
+
+/// A switch in the list, as on the website: a small drawn switch and its name. Only the
+/// chosen one has its color.
+pub fn switch_row(
+    ui: &Ui,
+    place: Rect,
+    name: &str,
+    group: &str,
+    chosen: bool,
+    color: Color32,
+) -> Response {
+    let colors = colors(ui);
+    let response = button(ui, place, name, Some(chosen));
+    let painter = ui.painter();
+    if chosen {
+        let line = Stroke::new(1.0, colors.line);
+        painter.rect(place, ROUND, colors.key, line, StrokeKind::Inside);
+    }
+    let (stem, cap) = if chosen {
+        (color, colors.text)
+    } else {
+        (colors.quiet, colors.quiet)
+    };
+    let drawing = Rect::from_center_size(
+        pos2(place.left() + 19.0, place.center().y),
+        vec2(18.0, 21.0),
+    );
+    let down = response.is_pointer_button_down_on();
+    draw_switch(painter, drawing, [colors.line, stem, cap], down);
+
+    let (font, words) = if chosen {
+        (medium(TEXT), colors.text)
+    } else if response.hovered() {
+        (regular(TEXT), colors.text)
+    } else {
+        (regular(TEXT), colors.quiet)
+    };
+    let at = place.left_center() + vec2(38.0, 0.0);
+    painter.text(at, Align2::LEFT_CENTER, name, font, words);
+    let at = place.right_center() - vec2(10.0, 0.0);
+    painter.text(
+        at,
+        Align2::RIGHT_CENTER,
+        group,
+        regular(SMALL),
+        colors.quiet,
+    );
+    if response.has_focus() {
+        focus(painter, place.shrink(2.0), colors);
+    }
+    response
+}
+
+/// The same drawing as in the website's `Picker.svelte`, which is 24 wide and 28 high.
+fn draw_switch(painter: &Painter, place: Rect, [case, stem, cap]: [Color32; 3], down: bool) {
+    let size = place.width() / 24.0;
+    let part = |points: &[(f32, f32)], lower: f32, color: Color32| {
+        let points = points
+            .iter()
+            .map(|(x, y)| place.min + size * vec2(*x, y + lower))
+            .collect();
+        // The line in the same color makes the corners round.
+        painter.add(Shape::convex_polygon(
+            points,
+            color,
+            Stroke::new(1.5 * size, color),
+        ));
+    };
+    let travel = if down { 3.0 } else { 0.0 };
+    let sides = [
+        (5.0, 14.0),
+        (19.0, 14.0),
+        (22.0, 20.0),
+        (21.0, 28.0),
+        (3.0, 28.0),
+        (2.0, 20.0),
+    ];
+    part(&sides, 0.0, case);
+    part(
+        &[(10.0, 8.0), (14.0, 8.0), (14.0, 13.0), (10.0, 13.0)],
+        travel,
+        stem,
+    );
+    part(
+        &[(8.0, 12.0), (16.0, 12.0), (16.0, 21.0), (8.0, 21.0)],
+        travel,
+        stem,
+    );
+    part(
+        &[(6.0, 1.0), (18.0, 1.0), (21.0, 9.0), (3.0, 9.0)],
+        travel,
+        cap,
+    );
+}
+
 /// Shows where the keyboard is, for people who don't use a mouse.
 fn focus(painter: &Painter, place: Rect, colors: &Colors) {
     let stroke = Stroke::new(2.0, colors.text);
     painter.rect_stroke(place.expand(2.0), ROUND + 2.0, stroke, StrokeKind::Outside);
-}
-
-/// A key with one word in the middle.
-pub fn word_key(
-    ui: &Ui,
-    place: Rect,
-    name: &str,
-    word: &str,
-    font: FontId,
-    look: &Look,
-) -> Response {
-    key(ui, place, name, look, |painter, place, color| {
-        painter.text(place.center(), Align2::CENTER_CENTER, word, font, color);
-    })
 }
 
 /// Text that screen readers find too.
@@ -135,7 +218,7 @@ pub fn slider(ui: &mut Ui, place: Rect, name: &str, value: &mut u8) -> Response 
     let shown = *value;
     response.widget_info(|| WidgetInfo::slider(true, f64::from(shown), name));
 
-    const HANDLE: Vec2 = vec2(18.0, 20.0);
+    const HANDLE: Vec2 = vec2(14.0, 16.0);
     let painter = ui.painter();
     let (left, right) = (
         place.left() + HANDLE.x / 2.0,
@@ -144,7 +227,7 @@ pub fn slider(ui: &mut Ui, place: Rect, name: &str, value: &mut u8) -> Response 
     let x = left + (right - left) * f32::from(*value) / 100.0;
     let y = place.center().y;
     let rail = |from: f32, to: f32, color| {
-        let rail = Rect::from_min_max(pos2(from, y - 2.0), pos2(to, y + 2.0));
+        let rail = Rect::from_min_max(pos2(from, y - 1.5), pos2(to, y + 1.5));
         painter.rect_filled(rail, 2.0, color);
     };
     rail(place.left(), place.right(), colors.line);
@@ -156,63 +239,12 @@ pub fn slider(ui: &mut Ui, place: Rect, name: &str, value: &mut u8) -> Response 
     } else {
         colors.quiet
     };
-    painter.rect_filled(handle, 6.0, line);
+    painter.rect_filled(handle, 5.0, line);
     let low = if response.dragged() { 1.0 } else { 3.0 };
     let top = Rect::from_min_max(handle.min + vec2(1.0, 1.0), handle.max - vec2(1.0, low));
-    painter.rect_filled(top, 5.0, colors.key);
+    painter.rect_filled(top, 4.0, colors.key);
     if response.has_focus() {
         focus(painter, handle, colors);
     }
     response
-}
-
-/// A small key that says On or Off.
-pub fn switch(ui: &Ui, place: Rect, name: &str, on: bool) -> Response {
-    let word = if on { "On" } else { "Off" };
-    let look = Look::Toggle(on, colors(ui).text);
-    word_key(ui, place, name, word, regular(crate::theme::TEXT), &look)
-}
-
-pub fn pin(painter: &Painter, place: Rect, color: Color32) {
-    let at = |x: f32, y: f32| place.center() + vec2(x - 9.0, y - 9.0);
-    let stroke = Stroke::new(1.5, color);
-    let head = [
-        (6.0, 2.0),
-        (12.0, 2.0),
-        (11.0, 7.0),
-        (14.0, 10.0),
-        (4.0, 10.0),
-        (7.0, 7.0),
-    ];
-    painter.add(Shape::closed_line(
-        head.map(|(x, y)| at(x, y)).into(),
-        stroke,
-    ));
-    painter.line_segment([at(9.0, 10.0), at(9.0, 16.0)], stroke);
-}
-
-pub fn arrow_back(painter: &Painter, place: Rect, color: Color32) {
-    let at = |x: f32, y: f32| place.center() + vec2(x, y);
-    let points = vec![at(3.0, -6.0), at(-3.0, 0.0), at(3.0, 6.0)];
-    painter.line(points, Stroke::new(1.5, color));
-}
-
-pub fn star(painter: &Painter, center: Pos2, color: Color32, filled: bool) {
-    let point = |index: usize| {
-        let radius = if index.is_multiple_of(2) { 8.5 } else { 3.8 };
-        let angle = std::f32::consts::PI * (index as f32 / 5.0 - 0.5);
-        center + radius * vec2(angle.cos(), angle.sin())
-    };
-    if filled {
-        // Only shapes without inner corners can be filled as one, so it is ten triangles.
-        let mut inside = Mesh::default();
-        inside.colored_vertex(center, color);
-        for index in 0..10 {
-            inside.colored_vertex(point(index), color);
-            inside.add_triangle(0, index as u32 + 1, (index as u32 + 1) % 10 + 1);
-        }
-        painter.add(inside);
-    }
-    let outline = (0..10).map(point).collect();
-    painter.add(Shape::closed_line(outline, Stroke::new(1.5, color)));
 }

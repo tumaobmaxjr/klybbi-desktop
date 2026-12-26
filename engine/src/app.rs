@@ -57,6 +57,7 @@ pub enum News {
     IconUp(Place),
     Mute,
     MuteForAnHour,
+    ReleaseSounds,
     Exit,
     /// A switch that was picked in the panel is ready.
     Loaded(String, Box<Profile>),
@@ -100,7 +101,7 @@ impl App {
         let switch = Arc::new(profile.switch);
         let mut app = Self {
             window,
-            tray: Tray::new(&news)?,
+            tray: Tray::new(&news, settings.release_sounds)?,
             news,
             inbox,
             gain: settings.gain(),
@@ -172,6 +173,12 @@ impl App {
                 self.show_icon();
                 self.changed_outside_the_panel();
             }
+            News::ReleaseSounds => {
+                self.settings.release_sounds = !self.settings.release_sounds;
+                self.tray.show_release_sounds(self.settings.release_sounds);
+                self.save();
+                self.start_preview(SAMPLE);
+            }
             // SAFETY: only ends the message loop of this thread.
             News::Exit => unsafe { PostQuitMessage(0) },
             News::Loaded(id, profile) => self.change_switch(id, *profile),
@@ -200,11 +207,6 @@ impl App {
                     self.set_timer(PREVIEW_TIMER, SLIDER_STOPPED_MS);
                 }
             }
-            ToEngine::SetReleaseSounds(on) => {
-                self.settings.release_sounds = on;
-                self.start_preview(SAMPLE);
-            }
-            ToEngine::SetFavorites(favorites) => self.settings.set_favorites(favorites),
             ToEngine::Understood => self.settings.understood = true,
             // Comes back as `News::Loaded`.
             ToEngine::Pick(_) => {}
@@ -263,9 +265,7 @@ impl App {
             on: self.settings.on,
             muted_for_now: self.muted_for_now,
             volume: self.settings.volume,
-            release_sounds: self.settings.release_sounds,
             switch: self.settings.switch.clone(),
-            favorites: self.settings.favorites.clone(),
             switches: self.switches.clone(),
             first_time: !self.settings.understood,
         }
