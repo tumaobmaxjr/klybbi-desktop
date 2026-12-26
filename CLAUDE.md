@@ -37,6 +37,10 @@ cargo deny check
 
 Rule 2 includes debug prints, error messages, panics and test output: none of them may show which key was pressed.
 
+## Design
+
+Section 17 of `PLAN.md` decides how the panel looks. The ready-made skill `frontend-design` helps with the rest, but section 17 wins. `.claude/skills/SOURCES.md` says where it comes from.
+
 ## Reliability rules
 
 1. Raw Input only, never a keyboard hook.
