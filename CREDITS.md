@@ -1,6 +1,6 @@
-# Sound credits
+# Credits
 
-Every built-in recording is listed here with proof of its license.
+Every built-in recording, and the font, is listed here with proof of its license.
 
 ## Custard
 
@@ -41,3 +41,11 @@ Every built-in recording is listed here with proof of its license.
 - **License checked:** December 26, 2026, in the repo's `LICENSE.md`
 - **Changes:** converted from 44.1 kHz MP3 to 48 kHz 16-bit mono WAV, trimmed the quiet part before each sound (1 to 36 ms), short fades at both ends, and changed the volume of each file so they fit together. In the Space press, the click is 8 dB louder and 14 ms of near silence between the click and the landing was cut out.
 - **Still to do:** the same question to the author as for Custard
+
+## Figtree, the font of the panel
+
+- **Source:** Figtree by Erik Kennedy, https://github.com/erikdkennedy/figtree
+- **Files used:** `Figtree-Regular.ttf` and `Figtree-Medium.ttf`, at commit `032dfa7fe219ef3a02890d6d3add84eacc9aebfe`
+- **License:** SIL Open Font License 1.1, full text in `panel/fonts/OFL.txt`
+- **License checked:** December 27, 2026, in the repo's `OFL.txt`
+- **Changes:** none

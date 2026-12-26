@@ -9,11 +9,15 @@ include!(concat!(env!("OUT_DIR"), "/switches.rs"));
 /// The switch that plays when nothing else is chosen.
 pub const FIRST: &str = "custard";
 
-/// `None` if no built-in switch has this name.
-pub fn load(name: &str) -> Option<Result<Profile>> {
-    let (_, zip) = SWITCHES
-        .iter()
-        .find(|(switch, _)| switch.eq_ignore_ascii_case(name))?;
+/// The exact id of a built-in switch. Capital letters don't matter.
+pub fn id(name: &str) -> Option<&'static str> {
+    let mut ids = SWITCHES.iter().map(|(id, _)| *id);
+    ids.find(|id| id.eq_ignore_ascii_case(name))
+}
+
+/// `None` if no built-in switch has this id.
+pub fn load(id: &str) -> Option<Result<Profile>> {
+    let (_, zip) = SWITCHES.iter().find(|(switch, _)| *switch == id)?;
     Some(Profile::from_zip(zip).context("this built-in switch is broken"))
 }
 
@@ -33,7 +37,7 @@ mod tests {
         let names: Vec<_> = all().map(|(name, _)| name).collect();
         assert_eq!(names, ["bamboo", "custard", "pepper", "thunder"]);
         assert!(load(FIRST).is_some());
-        assert!(load("Thunder").is_some(), "capital letters don't matter");
+        assert_eq!(id("Thunder"), Some("thunder"));
         assert!(load("no such switch").is_none());
     }
 

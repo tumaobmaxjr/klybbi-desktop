@@ -1,7 +1,7 @@
 # Klybbi: Project Plan
 
 **Name:** Klybbi (say "KLIB-ee"). Decided on December 26, 2026. The official trademark check is still to do (section 13).
-**Status:** building, milestone 5
+**Status:** building, milestone 6
 **Business model:** free first. Klybbi 1.0 is completely free, with nothing locked and an optional **Support** button. Pro may come later, only with new things (section 18).
 **Where to get it:** our own website, not the Microsoft Store. No signing certificate for now, because there is no budget for one (section 18).
 **Platform:** Windows desktop app (Rust) for Windows 11 and Windows 10 22H2, 64-bit, plus a supporting web app in its own repo
@@ -97,6 +97,7 @@ klybbi-desktop/
 ├── engine/               # Always running: keys, sound, tray
 │   └── src/
 │       ├── main.rs
+│       ├── app.rs       # Ties keys, sound, settings, tray and panel together
 │       ├── input.rs      # Raw Input, press/release, ignores auto-repeat
 │       ├── audio.rs      # Output stream, limiter, reconnects on device change
 │       ├── tray.rs       # Tray icon and right-click menu
@@ -104,6 +105,7 @@ klybbi-desktop/
 │       ├── hotkeys.rs    # Shortcuts that work in every app
 │       ├── link.rs       # Talks to the panel process
 │       └── config.rs     # Saved settings
+├── link/                 # The messages between engine and panel
 ├── panel/                # Opens only when needed, then closes fully
 │   └── src/
 │       ├── main.rs

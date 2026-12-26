@@ -24,7 +24,7 @@ use windows::Win32::UI::WindowsAndMessaging::{
     RI_KEY_BREAK, RI_KEY_E0, RI_KEY_E1, RegisterClassW, WINDOW_EX_STYLE, WINDOW_STYLE, WM_INPUT,
     WNDCLASSW,
 };
-use windows::core::w;
+use windows::core::{PCWSTR, w};
 
 /// `KEYBOARD_OVERRUN_MAKE_CODE`: too many keys are down for the keyboard to tell them apart.
 const OVERRUN: u16 = 0xFF;
@@ -35,32 +35,33 @@ const NOT_A_REAL_KEY: u16 = 0xFF;
 /// `GetMessageTime` moves in steps of about 16 ms, so shorter waits can't be measured with it.
 const SHORTEST_KNOWN_WAIT_MS: u32 = 32;
 
+/// What the hidden window hears.
+pub trait Handler {
+    /// Each press and release with its time. A held key counts once. The key is `None` if
+    /// it isn't in our list.
+    fn key(&mut self, key: Option<Key>, motion: Motion, time: u64);
+
+    /// Any other message to the window. Must return quickly, because keys wait for it.
+    fn message(&mut self, message: u32, wparam: usize);
+}
+
+/// Another start of Klybbi finds this one by the name of its window.
+pub const WINDOW_CLASS: PCWSTR = w!("KlybbiEngine");
+
 struct Listener {
     held: HeldKeys,
-    on_key: Box<dyn FnMut(Option<Key>, Motion, u64)>,
+    handler: Box<dyn Handler>,
 }
 
 thread_local! {
     static LISTENER: RefCell<Option<Listener>> = const { RefCell::new(None) };
 }
 
-/// Starts listening on this thread. `on_key` gets each press and release with its time.
-/// A held key counts once. The key is `None` if it isn't in our list.
-///
-/// Call `run_messages` on the same thread afterwards.
-pub fn listen(on_key: impl FnMut(Option<Key>, Motion, u64) + 'static) -> Result<()> {
-    LISTENER.set(Some(Listener {
-        held: HeldKeys::default(),
-        on_key: Box::new(on_key),
-    }));
-
-    // This thread does very little, so it may go before normal programs on a busy PC.
-    // SAFETY: the handle always means the current thread. Without the priority it still works.
-    let _ = unsafe { SetThreadPriority(GetCurrentThread(), THREAD_PRIORITY_HIGHEST) };
-
+/// Creates the hidden window that receives all messages.
+pub fn create_window() -> Result<HWND> {
     // SAFETY: asking for the handle of this program itself is always allowed.
     let module = unsafe { GetModuleHandleW(None) }.context("no module handle")?;
-    let class_name = w!("KlybbiEngine");
+    let class_name = WINDOW_CLASS;
     let class = WNDCLASSW {
         lpfnWndProc: Some(window_proc),
         hInstance: module.into(),
@@ -73,7 +74,7 @@ pub fn listen(on_key: impl FnMut(Option<Key>, Motion, u64) + 'static) -> Result<
 
     // The window is never shown. It only receives messages.
     // SAFETY: the class was registered above.
-    let window = unsafe {
+    unsafe {
         CreateWindowExW(
             WINDOW_EX_STYLE(0),
             class_name,
@@ -89,7 +90,21 @@ pub fn listen(on_key: impl FnMut(Option<Key>, Motion, u64) + 'static) -> Result<
             None,
         )
     }
-    .context("couldn't create the hidden window")?;
+    .context("couldn't create the hidden window")
+}
+
+/// Starts listening on this thread, with the window from `create_window`.
+///
+/// Call `run_messages` on the same thread afterwards.
+pub fn listen(window: HWND, handler: impl Handler + 'static) -> Result<()> {
+    LISTENER.set(Some(Listener {
+        held: HeldKeys::default(),
+        handler: Box::new(handler),
+    }));
+
+    // This thread does very little, so it may go before normal programs on a busy PC.
+    // SAFETY: the handle always means the current thread. Without the priority it still works.
+    let _ = unsafe { SetThreadPriority(GetCurrentThread(), THREAD_PRIORITY_HIGHEST) };
 
     let keyboards = RAWINPUTDEVICE {
         usUsagePage: 0x01,        // General desktop devices
@@ -102,18 +117,31 @@ pub fn listen(on_key: impl FnMut(Option<Key>, Motion, u64) + 'static) -> Result<
         .context("couldn't start listening to keyboards")
 }
 
-/// Handles window messages until the program ends.
+/// Handles window messages until the program ends. Then it drops the handler, which saves
+/// the settings.
 pub fn run_messages() -> Result<()> {
     let mut message = MSG::default();
-    loop {
+    let result = loop {
         // SAFETY: `message` is a valid place to write to.
         match unsafe { GetMessageW(&raw mut message, None, 0, 0) }.0 {
-            0 => return Ok(()),
-            -1 => return Err(windows::core::Error::from_thread()).context("message loop failed"),
+            0 => break Ok(()),
+            -1 => break Err(windows::core::Error::from_thread()).context("message loop failed"),
             // SAFETY: `message` was just filled in by Windows.
             _ => unsafe { DispatchMessageW(&raw const message) },
         };
-    }
+    };
+    drop(LISTENER.take());
+    result
+}
+
+fn with_listener(act: impl FnOnce(&mut Listener)) {
+    LISTENER.with(|listener| {
+        if let Ok(mut listener) = listener.try_borrow_mut()
+            && let Some(listener) = listener.as_mut()
+        {
+            act(listener);
+        }
+    });
 }
 
 extern "system" fn window_proc(
@@ -122,16 +150,12 @@ extern "system" fn window_proc(
     wparam: WPARAM,
     lparam: LPARAM,
 ) -> LRESULT {
-    if message == WM_INPUT
-        && let Some(event) = read_keyboard(HRAWINPUT(lparam.0 as *mut _))
-    {
-        LISTENER.with(|listener| {
-            if let Ok(mut listener) = listener.try_borrow_mut()
-                && let Some(listener) = listener.as_mut()
-            {
-                listener.handle(&event);
-            }
-        });
+    if message == WM_INPUT {
+        if let Some(event) = read_keyboard(HRAWINPUT(lparam.0 as *mut _)) {
+            with_listener(|listener| listener.handle(&event));
+        }
+    } else {
+        with_listener(|listener| listener.handler.message(message, wparam.0));
     }
     // SAFETY: passes on exactly what Windows gave us. Windows also cleans up WM_INPUT here.
     unsafe { DefWindowProcW(window, message, wparam, lparam) }
@@ -191,7 +215,7 @@ impl Listener {
             (Motion::Down, is_new)
         };
         if counts {
-            (self.on_key)(key(position), motion, event.time);
+            self.handler.key(key(position), motion, event.time);
         }
     }
 }

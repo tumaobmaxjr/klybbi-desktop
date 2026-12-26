@@ -1,75 +1,149 @@
-//! Klybbi engine: listens to keys and plays sound.
+//! Klybbi engine: listens to keys and plays sound, and shows the icon near the clock.
 
+// No console window. Debug builds keep it, to see messages.
+#![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
+
+mod app;
 mod audio;
 mod builtin;
 mod clock;
+mod config;
 mod input;
+mod link;
+mod mail;
 mod output;
+mod switches;
+mod tray;
 
-use anyhow::{Context, Result, ensure};
-use audio::{Audio, Play, Report};
-use klybbi_core::{LARGEST_ZIP, Mixer, Profile, Touch};
+use anyhow::Result;
+use app::App;
+use audio::Report;
+use config::{Saver, Settings};
+use mail::{Mail, OPEN_PANEL};
 use rtrb::{Consumer, RingBuffer};
-use std::ffi::OsString;
-use std::path::Path;
-use std::sync::Arc;
 use std::time::Duration;
+use windows::Win32::Foundation::{ERROR_ALREADY_EXISTS, GetLastError, LPARAM, WPARAM};
+use windows::Win32::System::Console::{ATTACH_PARENT_PROCESS, AttachConsole};
+use windows::Win32::System::Threading::CreateMutexW;
+use windows::Win32::UI::HiDpi::{
+    DPI_AWARENESS_CONTEXT_PER_MONITOR_AWARE_V2, SetProcessDpiAwarenessContext,
+};
+use windows::Win32::UI::WindowsAndMessaging::{
+    AllowSetForegroundWindow, FindWindowW, GetWindowThreadProcessId, MB_ICONERROR, MB_OK,
+    MessageBoxW, PostMessageW,
+};
+use windows::core::{HSTRING, w};
 
 /// Debug builds stop if the audio callback allocates memory.
 #[cfg(debug_assertions)]
 #[global_allocator]
 static ALLOCATOR: assert_no_alloc::AllocDisabler = assert_no_alloc::AllocDisabler;
 
-fn main() -> Result<()> {
+fn main() {
+    if let Err(error) = run() {
+        let text = format!("Klybbi can't start: {error:#}");
+        if use_terminal() {
+            eprintln!("{text}");
+        } else {
+            show_error(&text);
+        }
+        std::process::exit(1);
+    }
+}
+
+fn run() -> Result<()> {
     let mut measure = false;
     // The name of a built-in switch, or a sound pack zip.
-    let mut switch = OsString::from(builtin::FIRST);
-    for argument in std::env::args_os().skip(1) {
+    let mut switch = None;
+    for argument in std::env::args().skip(1) {
         if argument == "--measure" {
             measure = true;
         } else {
-            switch = argument;
+            switch = Some(argument);
         }
     }
 
-    let profile = match switch.to_str().and_then(builtin::load) {
-        Some(profile) => profile?,
-        None => read_pack(Path::new(&switch))?,
-    };
-    println!("Switch: {} by {}", profile.name, profile.author);
-    for note in &profile.notes {
-        println!("Note: {note}");
+    if open_panel_of_running_klybbi() {
+        return Ok(());
     }
+    // Otherwise Windows gives wrong places for the icon on screens with larger text.
+    // SAFETY: called before any window exists. Without it, everything still works.
+    let _ = unsafe { SetProcessDpiAwarenessContext(DPI_AWARENESS_CONTEXT_PER_MONITOR_AWARE_V2) };
 
-    let switch = Arc::new(profile.switch);
-    let mut touch = Touch::new(Arc::clone(&switch), clock::now());
+    let folder = config::folder()?;
+    let mut settings = Settings::load(&folder);
+    let profile = if let Some(switch) = switch {
+        settings.switch = match builtin::id(&switch) {
+            Some(id) => id.into(),
+            // The whole path, so it also works the next time.
+            None => std::path::absolute(&switch)?.to_string_lossy().into(),
+        };
+        switches::load(&settings.switch)?
+    } else {
+        // The sound pack may have been moved or deleted since the last time.
+        switches::load(&settings.switch).or_else(|_| {
+            settings.switch = builtin::FIRST.into();
+            switches::load(&settings.switch)
+        })?
+    };
+
     let reports = measure.then(|| {
+        use_terminal();
+        println!("Switch: {}", profile.name);
         let (sender, receiver) = RingBuffer::new(1024);
         std::thread::spawn(move || print_reports(receiver));
         sender
     });
-    let mut audio = Audio::start(Mixer::new(switch), reports)?;
-    input::listen(move |key, motion, pressed_at| {
-        if let Some(hit) = touch.hit(key, motion, pressed_at) {
-            audio.play(Play { hit, pressed_at });
-        }
-    })?;
-
-    println!("Klybbi is on. Type in any program. Press Ctrl+C here to stop.");
+    let window = input::create_window()?;
+    let saver = Saver::start(folder)?;
+    let mail = Mail::new(window);
+    let mut app = App::new(window, mail, settings, saver, profile, reports)?;
+    app.open_panel_the_first_time();
+    input::listen(window, app)?;
     input::run_messages()
 }
 
-fn read_pack(path: &Path) -> Result<Profile> {
-    let size = std::fs::metadata(path)
-        .with_context(|| {
-            let names: Vec<_> = builtin::SWITCHES.iter().map(|(name, _)| *name).collect();
-            let names = names.join(", ");
-            format!("no sound pack here, and no built-in switch has this name. Built in: {names}")
-        })?
-        .len();
-    ensure!(size <= LARGEST_ZIP, "this sound pack is too big");
-    let bytes = std::fs::read(path).context("can't open this sound pack")?;
-    Ok(Profile::from_zip(&bytes)?)
+/// Klybbi runs once. Starting it again opens the panel of the one that runs.
+fn open_panel_of_running_klybbi() -> bool {
+    // The handle stays open until the program ends, and that is what others look for.
+    // SAFETY: the name is a valid text. `GetLastError` belongs to the call right before it.
+    let first = unsafe {
+        let _ = CreateMutexW(None, false, w!("Local\\Klybbi"));
+        GetLastError() != ERROR_ALREADY_EXISTS
+    };
+    if first {
+        return false;
+    }
+    // SAFETY: only looks for a window and puts a message in its queue.
+    unsafe {
+        if let Ok(window) = FindWindowW(input::WINDOW_CLASS, None) {
+            let mut process = 0;
+            GetWindowThreadProcessId(window, Some(&raw mut process));
+            let _ = AllowSetForegroundWindow(process);
+            let _ = PostMessageW(Some(window), OPEN_PANEL, WPARAM(0), LPARAM(0));
+        }
+    }
+    true
+}
+
+/// Shows messages in the terminal that started Klybbi. `false` if there is none.
+fn use_terminal() -> bool {
+    // SAFETY: has no requirements.
+    cfg!(debug_assertions) || unsafe { AttachConsole(ATTACH_PARENT_PROCESS) }.is_ok()
+}
+
+/// Shows a problem in a window, and waits until it closes. Never call it on the main thread
+/// while Klybbi runs.
+fn show_error(text: &str) {
+    // SAFETY: both texts are valid until the window closes.
+    unsafe {
+        MessageBoxW(
+            None,
+            &HSTRING::from(text),
+            w!("Klybbi"),
+            MB_OK | MB_ICONERROR,
+        )
+    };
 }
 
 /// Shows only how long sounds took, never which keys were pressed.

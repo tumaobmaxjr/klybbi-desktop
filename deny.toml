@@ -7,7 +7,16 @@ targets = ["x86_64-pc-windows-msvc", "wasm32-unknown-unknown"]
 yanked = "deny"
 
 [licenses]
-allow = ["MIT", "Apache-2.0", "BSD-1-Clause", "BSD-3-Clause", "Unicode-3.0", "Zlib"]
+allow = [
+    "MIT",
+    "Apache-2.0",
+    "BSD-1-Clause",
+    "BSD-3-Clause",
+    "BSL-1.0",
+    "ISC",
+    "Unicode-3.0",
+    "Zlib",
+]
 unused-allowed-license = "allow"
 
 [licenses.private]
