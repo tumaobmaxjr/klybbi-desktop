@@ -14,5 +14,6 @@ description: Add a switch to profiles/ in klybbi-desktop, from recordings to a f
 5. **Match the volume.** Compare how loud the sounds are, not only their peaks. Keep the peaks between 0.25 and 0.75 of the maximum. Space and Enter may be a bit louder than normal keys, and releases softer.
 6. **Write `profile.toml`.** Use one of our own switch names. Give Space, Enter and Backspace their own sounds if there are any, and `NumpadEnter` the same as `Enter`.
 7. **Add it to `CREDITS.md`** in the same commit: source link, commit or date, files used, license, date checked and what was changed.
-8. **Build it in:** add it to `engine/build.rs` and `engine/src/builtin.rs`, so the tests there check it too.
-9. Run the `check` skill, then ask the user to type on it. Tests can't judge sound.
+8. **Build it in:** every folder in `profiles/` is built in by itself. Add the name to the first test in `engine/src/builtin.rs`. The tests there check it.
+9. Run the `check` skill, then ask the user to type on it: `klybbi-engine.exe <name>`. Tests can't judge sound.
+10. After the merge, tell the website session. It copies the folder that `cargo run --release -p klybbi-engine --example export_switches -- <folder>` writes.

@@ -37,7 +37,9 @@ windows = { version = "0.62.2", features = [
 [dev-dependencies]
 # Only for the delay measuring tool in examples/.
 cpal = "0.18.2"
+# Only for examples/export_switches.rs.
+serde_json = "1"
 
 [build-dependencies]
-# Packs profiles/custard into the zip that is built into the app.
+# Packs each switch in profiles/ into a zip that is built into the app.
 zip = { version = "9.10.1", default-features = false, features = ["deflate-flate2-zlib-rs"] }

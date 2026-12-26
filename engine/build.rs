@@ -1,33 +1,44 @@
-//! Packs the built-in switch into a zip, so it is loaded in the same way as any other.
+//! Packs every switch in `profiles/` into a zip, so each one is loaded in the same way as
+//! a pack that people made.
 
+use std::fmt::Write as _;
 use std::fs;
-use std::io::Write;
-use std::path::Path;
+use std::io::Write as _;
+use std::path::{Path, PathBuf};
 use zip::ZipWriter;
 use zip::write::SimpleFileOptions;
 
 fn main() {
-    let source = Path::new("../profiles/custard");
-    let target = Path::new(&std::env::var_os("OUT_DIR").unwrap()).join("custard.zip");
-    println!("cargo:rerun-if-changed={}", source.display());
+    let profiles = Path::new("../profiles");
+    let target = PathBuf::from(std::env::var_os("OUT_DIR").unwrap());
+    println!("cargo:rerun-if-changed={}", profiles.display());
 
-    let mut zip = ZipWriter::new(fs::File::create(target).unwrap());
-    let mut add = |folder: &Path, prefix: &str| {
-        let mut files: Vec<_> = fs::read_dir(folder)
-            .unwrap()
-            .map(|file| file.unwrap().path())
-            .filter(|path| path.is_file())
-            .collect();
-        files.sort();
-        for path in files {
-            println!("cargo:rerun-if-changed={}", path.display());
+    let mut list = String::from("pub const SWITCHES: &[(&str, &[u8])] = &[\n");
+    for switch in sorted(profiles).iter().filter(|path| path.is_dir()) {
+        let name = switch.file_name().unwrap().to_str().unwrap();
+        fs::write(target.join(name).with_extension("zip"), pack(switch)).unwrap();
+        writeln!(list, "    ({name:?}, include_bytes!(\"{name}.zip\")),").unwrap();
+    }
+    list.push_str("];\n");
+    fs::write(target.join("switches.rs"), list).unwrap();
+}
+
+fn pack(switch: &Path) -> Vec<u8> {
+    let mut zip = ZipWriter::new(std::io::Cursor::new(Vec::new()));
+    for (folder, prefix) in [(switch.to_owned(), ""), (switch.join("sounds"), "sounds/")] {
+        for path in sorted(&folder).iter().filter(|path| path.is_file()) {
             let name = path.file_name().unwrap().to_str().unwrap();
             zip.start_file(format!("{prefix}{name}"), SimpleFileOptions::default())
                 .unwrap();
-            zip.write_all(&fs::read(&path).unwrap()).unwrap();
+            zip.write_all(&fs::read(path).unwrap()).unwrap();
         }
-    };
-    add(source, "");
-    add(&source.join("sounds"), "sounds/");
-    zip.finish().unwrap();
+    }
+    zip.finish().unwrap().into_inner()
+}
+
+fn sorted(folder: &Path) -> Vec<PathBuf> {
+    let files = fs::read_dir(folder).unwrap();
+    let mut files: Vec<_> = files.map(|file| file.unwrap().path()).collect();
+    files.sort();
+    files
 }

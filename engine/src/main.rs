@@ -10,7 +10,8 @@ use anyhow::{Context, Result, ensure};
 use audio::{Audio, Play, Report};
 use klybbi_core::{LARGEST_ZIP, Mixer, Profile, Touch};
 use rtrb::{Consumer, RingBuffer};
-use std::path::{Path, PathBuf};
+use std::ffi::OsString;
+use std::path::Path;
 use std::sync::Arc;
 use std::time::Duration;
 
@@ -21,18 +22,19 @@ static ALLOCATOR: assert_no_alloc::AllocDisabler = assert_no_alloc::AllocDisable
 
 fn main() -> Result<()> {
     let mut measure = false;
-    let mut pack: Option<PathBuf> = None;
+    // The name of a built-in switch, or a sound pack zip.
+    let mut switch = OsString::from(builtin::FIRST);
     for argument in std::env::args_os().skip(1) {
         if argument == "--measure" {
             measure = true;
         } else {
-            pack = Some(argument.into());
+            switch = argument;
         }
     }
 
-    let profile = match pack {
-        Some(path) => read_pack(&path)?,
-        None => builtin::custard()?,
+    let profile = match switch.to_str().and_then(builtin::load) {
+        Some(profile) => profile?,
+        None => read_pack(Path::new(&switch))?,
     };
     println!("Switch: {} by {}", profile.name, profile.author);
     for note in &profile.notes {
@@ -59,7 +61,11 @@ fn main() -> Result<()> {
 
 fn read_pack(path: &Path) -> Result<Profile> {
     let size = std::fs::metadata(path)
-        .context("can't open this sound pack")?
+        .with_context(|| {
+            let names: Vec<_> = builtin::SWITCHES.iter().map(|(name, _)| *name).collect();
+            let names = names.join(", ");
+            format!("no sound pack here, and no built-in switch has this name. Built in: {names}")
+        })?
         .len();
     ensure!(size <= LARGEST_ZIP, "this sound pack is too big");
     let bytes = std::fs::read(path).context("can't open this sound pack")?;
