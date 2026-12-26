@@ -435,7 +435,7 @@ The groups are a first guess. Set them by listening.
 | Need | Choice |
 |---|---|
 | Key listening | `windows` crate (Raw Input) |
-| Audio output | `cpal` (WASAPI). If the delay is too long at milestone 2, use Windows' low-latency audio (`IAudioClient3`) directly. |
+| Audio output | Windows' low-latency audio (`IAudioClient3`) directly, in `engine/src/output.rs`. `cpal` was too slow at milestone 2: about 37 ms by its own estimate. Our sound also skips the driver's effects, which added 52 ms on a Realtek laptop. |
 | Sound pack WAV loading | `hound` |
 | Importing MP3, OGG and FLAC | `symphonia` |
 | Global shortcuts | `global-hotkey` |

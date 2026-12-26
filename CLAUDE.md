@@ -6,6 +6,9 @@ A Windows background app that plays a mechanical switch sound on every key press
 
 - `core/`: mixing, key tracking, later profiles and sound design. No Windows code.
 - `engine/`: always running. Listens to keys and plays sound. No internet code.
+  - `input.rs`: Raw Input. Which key was pressed never leaves this file.
+  - `audio.rs`: the audio thread and its callback. `output.rs`: the connection to the speakers.
+  - `examples/measure_delay.rs`: measures the delay. Start the engine first.
 - `panel/`: starts at milestone 6. The only part that may go online, and only to check for updates.
 - `profiles/`: built-in sounds. Each one is listed in `CREDITS.md` with its license.
 
