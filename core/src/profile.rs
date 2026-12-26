@@ -4,16 +4,13 @@
 //! while reading, and nothing is ever written to disk.
 
 use crate::key::is_group;
-use crate::{Choice, Key, SAMPLE_RATE, Sound, SoundError, Switch, Variation};
+use crate::{Choice, FORMAT_VERSION, Key, SAMPLE_RATE, Sound, SoundError, Switch, Variation};
 use serde::Deserialize;
 use std::collections::BTreeMap;
 use std::fmt;
 use std::io::{Cursor, Read};
 use zip::ZipArchive;
 use zip::result::ZipError;
-
-/// The newest format that this version can read.
-pub const FORMAT_VERSION: i64 = 1;
 
 /// The largest zip file that is accepted.
 pub const LARGEST_ZIP: u64 = 25 * 1024 * 1024;

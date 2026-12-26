@@ -43,3 +43,6 @@ jobs:
           tool: cargo-nextest
       - run: cargo clippy --all-targets --locked -- -D warnings
       - run: cargo nextest run --locked
+      # The browser must make exactly the same sounds as the app.
+      - run: cargo build --release --locked -p klybbi-design --target wasm32-unknown-unknown
+      - run: node design-wasm/check.mjs

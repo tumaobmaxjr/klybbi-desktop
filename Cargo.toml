@@ -1,6 +1,6 @@
 [workspace]
 resolver = "3"
-members = ["core", "engine"]
+members = ["core", "design-wasm", "engine"]
 
 [workspace.package]
 version = "0.1.0"
@@ -18,3 +18,8 @@ undocumented_unsafe_blocks = "deny"
 lto = "thin"
 codegen-units = 1
 strip = true
+
+# Making sounds is a lot of math, which is very slow in tests without this.
+[profile.dev.package]
+klybbi-core.opt-level = 1
+libm.opt-level = 3

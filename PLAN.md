@@ -1,7 +1,7 @@
 # Klybbi: Project Plan
 
 **Name:** Klybbi (say "KLIB-ee"). Decided on December 26, 2026. The official trademark check is still to do (section 13).
-**Status:** building, milestone 4
+**Status:** building, milestone 5
 **Business model:** free first. Klybbi 1.0 is completely free, with nothing locked and an optional **Support** button. Pro may come later, only with new things (section 18).
 **Where to get it:** our own website, not the Microsoft Store. No signing certificate for now, because there is no budget for one (section 18).
 **Platform:** Windows desktop app (Rust) for Windows 11 and Windows 10 22H2, 64-bit, plus a supporting web app in its own repo
@@ -114,7 +114,8 @@ klybbi-desktop/
 │       ├── maker.rs      # Sound Maker window
 │       ├── recorder.rs   # Microphone recording and cutting
 │       └── visualizer.rs # Overlay that reacts to typing
-├── profile-spec/         # Official profile format and test zips
+├── design-wasm/          # Sound design as WebAssembly, for the website
+├── profile-spec/         # Official profile format, design links and test files
 ├── legal/                # Copy of Terms and Privacy shipped with the app
 └── profiles/             # Built-in sound packs
 ```
