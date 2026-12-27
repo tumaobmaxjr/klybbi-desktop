@@ -16,6 +16,7 @@ use windows::core::w;
 const MUTE: &str = "mute";
 const MUTE_FOR_AN_HOUR: &str = "hour";
 const RELEASE_SOUNDS: &str = "release";
+const START_WITH_WINDOWS: &str = "startup";
 const EXIT: &str = "exit";
 
 /// Dark and light from section 17 of the plan.
@@ -28,17 +29,25 @@ pub struct Tray {
     mute: MenuItem,
     mute_for_an_hour: MenuItem,
     release_sounds: CheckMenuItem,
+    start_with_windows: CheckMenuItem,
     /// What the icon shows now: a dark taskbar, sounding, the switch and the license's owner.
     shown: Option<(bool, bool, String, Option<String>)>,
 }
 
 impl Tray {
-    pub fn new(news: &Mail<News>, release_sounds: bool) -> Result<Self> {
+    pub fn new(news: &Mail<News>, release_sounds: bool, start_with_windows: bool) -> Result<Self> {
         let owner = MenuItem::new("", false, None);
         let mute = MenuItem::with_id(MUTE, "Mute", true, None);
         let mute_for_an_hour = MenuItem::with_id(MUTE_FOR_AN_HOUR, "Mute for 1 hour", true, None);
         let release_sounds =
             CheckMenuItem::with_id(RELEASE_SOUNDS, "Release sounds", true, release_sounds, None);
+        let start_with_windows = CheckMenuItem::with_id(
+            START_WITH_WINDOWS,
+            "Start with Windows",
+            true,
+            start_with_windows,
+            None,
+        );
         let exit = MenuItem::with_id(EXIT, "Exit", true, None);
         let menu = Menu::with_items(&[
             &owner,
@@ -47,6 +56,7 @@ impl Tray {
             &mute_for_an_hour,
             &PredefinedMenuItem::separator(),
             &release_sounds,
+            &start_with_windows,
             &PredefinedMenuItem::separator(),
             &exit,
         ])?;
@@ -57,6 +67,7 @@ impl Tray {
                 MUTE => mail.send(News::Mute),
                 MUTE_FOR_AN_HOUR => mail.send(News::MuteForAnHour),
                 RELEASE_SOUNDS => mail.send(News::ReleaseSounds),
+                START_WITH_WINDOWS => mail.send(News::StartWithWindows),
                 EXIT => mail.send(News::Exit),
                 _ => {}
             }
@@ -90,6 +101,7 @@ impl Tray {
             mute,
             mute_for_an_hour,
             release_sounds,
+            start_with_windows,
             shown: None,
         })
     }
@@ -129,6 +141,15 @@ impl Tray {
     /// The check mark in the menu.
     pub fn show_release_sounds(&self, on: bool) {
         self.release_sounds.set_checked(on);
+    }
+
+    /// What the check mark says. A click has already changed it.
+    pub fn starts_with_windows(&self) -> bool {
+        self.start_with_windows.is_checked()
+    }
+
+    pub fn show_start_with_windows(&self, on: bool) {
+        self.start_with_windows.set_checked(on);
     }
 
     pub fn place(&self) -> Option<Place> {

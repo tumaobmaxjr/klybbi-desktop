@@ -560,13 +560,13 @@ These cost nothing and could change the whole plan, so do them first.
 | 12 | Smart mute, rules, output choice, shortcuts, streamer mode | Quiet within 1 second of a call starting, OBS recording doesn't mute it by mistake, browsers don't slow down, and each rule works in 5 common apps |
 | 13 | Mascot and typing visualizer | It adds no sound delay and never shows which key was pressed |
 | 14 | Reliability: every case in the test list below | All quality targets in section 1 are met |
-| 15 | Installer, updates, first-run screen, start with Windows, final Terms and Privacy | Installs, updates and uninstalls cleanly on a PC without Rust, and the privacy checks in section 15 pass |
+| 15 | Installer, updates, first-run screen, final Terms and Privacy | Installs, updates and uninstalls cleanly on a PC without Rust, and the privacy checks in section 15 pass |
 | 16 | Private beta with 10-20 people on different PCs, by private download link | No crash reports for one week, the main complaints are fixed, and we know how many people the Windows warning stopped |
 | 17 | Launch: website and download go live | A stranger can install it from the website, and an update reaches them |
 
 Milestone 2 is the riskiest. Do not polish sounds before it works.
 
-**After milestone 6,** put a simple installer on 3-5 other people's PCs. Write down every warning Windows and the antivirus show, because it is better to learn this early. `installer/build.ps1` makes that installer. It has no updates and no start with Windows yet; both come with milestone 15.
+**After milestone 6,** put a simple installer on 3-5 other people's PCs. Write down every warning Windows and the antivirus show, because it is better to learn this early. `installer/build.ps1` makes that installer. It has no updates yet; those come with milestone 15.
 
 ### Suggested: a smaller 1.0
 

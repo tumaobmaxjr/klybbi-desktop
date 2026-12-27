@@ -13,6 +13,7 @@ mod link;
 mod mail;
 mod output;
 mod setup;
+mod startup;
 mod switches;
 mod tray;
 
