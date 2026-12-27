@@ -6,6 +6,7 @@ use eframe::egui::{
     Shape, Slider, Stroke, StrokeKind, TextEdit, Ui, UiBuilder, Vec2, WidgetInfo, WidgetType, pos2,
     vec2,
 };
+use std::f32::consts::FRAC_PI_2;
 
 const ROUND: f32 = 8.0;
 /// How far a key moves down.
@@ -181,6 +182,57 @@ fn draw_switch(painter: &Painter, place: Rect, [case, stem, cap]: [Color32; 3], 
         travel,
         cap,
     );
+}
+
+/// The mascot, as in `installer/pictures.py`. It gets squished while something is pressed in
+/// the panel, and sleeps while Klybbi is quiet.
+pub fn mascot(ui: &Ui, place: Rect, asleep: bool) {
+    const BODY: Rect = Rect::from_min_max(pos2(-27.0, -43.0), pos2(27.0, 0.0));
+    let colors = colors(ui);
+    let pressed = ui.input(|input| input.pointer.any_down() || !input.keys_down.is_empty());
+    let id = ui.id().with("mascot");
+    let squish = ui.ctx().animate_bool_with_time(id, pressed, 0.07);
+    let size = place.width() / BODY.width();
+    let size = size * vec2(1.0 + 0.12 * squish, 1.0 - 0.26 * squish);
+
+    let part = |shape: Rect, above: f32, below: f32, color: Color32| {
+        let points = round(shape, above, below)
+            .map(|point| place.center_bottom() + size * point)
+            .collect();
+        ui.painter()
+            .add(Shape::convex_polygon(points, color, Stroke::NONE));
+    };
+    let color = if asleep { colors.quiet } else { colors.text };
+    part(BODY, 27.0, 9.0, color);
+    for x in [-9.5, 9.5] {
+        let (shape, round) = if asleep {
+            (vec2(9.6, 4.0), 2.0)
+        } else {
+            (vec2(6.0, 11.0), 3.0)
+        };
+        let eye = Rect::from_center_size(pos2(x, -20.0), shape);
+        part(eye, round, round, colors.background);
+    }
+}
+
+/// The outline of `shape` with round corners, `above` at the top and `below` at the bottom.
+fn round(shape: Rect, above: f32, below: f32) -> impl Iterator<Item = Vec2> {
+    const STEPS: u8 = 12;
+    let (top, bottom) = (shape.shrink(above), shape.shrink(below));
+    [
+        (top.left_top(), above),
+        (top.right_top(), above),
+        (bottom.right_bottom(), below),
+        (bottom.left_bottom(), below),
+    ]
+    .into_iter()
+    .zip([2.0, 3.0, 0.0, 1.0])
+    .flat_map(|((middle, radius), quarter)| {
+        (0..=STEPS).map(move |step| {
+            let turn = quarter + f32::from(step) / f32::from(STEPS);
+            middle.to_vec2() + radius * Vec2::angled(turn * FRAC_PI_2)
+        })
+    })
 }
 
 /// Shows where the keyboard is, for people who don't use a mouse.

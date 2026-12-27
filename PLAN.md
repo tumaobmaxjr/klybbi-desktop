@@ -187,7 +187,7 @@ Key press -> Raw Input (main thread) -> lock-free queue -> Mixer (audio thread) 
 | **Every key is different** | Each key has its own slight tone from its row and place, so typing never sounds like one sound repeated |
 | **Night mode** | Between two times, sounds become softer and deeper instead of silent. Off by default. |
 | **Caps Lock sound** | A slightly different sound when Caps Lock turns on or off. Can be turned off. |
-| **Mascot** | A small character that reacts as you type, used in the panel, visualizer and website. The look is not decided (section 13). |
+| **Mascot** | A small character that reacts as you type, used in the panel, visualizer and website. Section 17 says how it looks. |
 
 **Visualizer privacy rule:** it never shows letters or which key was pressed, because it could reveal a password during a call or stream.
 
@@ -748,7 +748,8 @@ Read each one's `SKILL.md` and scripts before installing. The ones for milestone
 - [x] Support: **an optional button on the website and in the About window** (section 18)
 - [ ] Open source or private code (section 18)
 - [ ] Buy klybbi.com, or start with the free klybbi.vercel.app
-- [ ] Mascot: Keeby already uses a keycap with a smile, so ours must change. Idea: a tiny round blob that sits on a key and gets squished as you type.
+- [x] Mascot: **a simple blob with two eyes that gets squished as you type** (section 17). Not a keycap with a smile, because Keeby has that.
+- [ ] Look for logos that are too similar to the mascot before launch
 - [ ] Contact email for privacy and support questions
 - [ ] Name on the Terms: your own name or a registered business
 
@@ -1067,7 +1068,8 @@ Minimalist: black, white and gray, with one quiet color that comes from the chos
 - One font, two weights: regular and medium.
 - Text contrast is at least 4.5:1.
 - The app and website share these colors and follow the person's light or dark setting.
-- The mascot is black in light mode and white in dark mode. Its shape is not decided (section 13).
+- The mascot is one flat shape with two eyes: black in light mode, white in dark mode. No mouth, key or shading. It gets squished when a key is pressed, and is gray with closed eyes while muted.
+- The logo and the app icon are the black mascot on a sand square with round corners (`installer/klybbi.svg`). The icon beside the clock is only the mascot.
 
 ## 18. Selling Klybbi
 
