@@ -4,17 +4,17 @@
 use crate::audio::Audio;
 use crate::config::{Saver, Settings};
 use crate::input::Handler;
-use crate::link::Panel;
+use crate::link::{Panel, look_for_updates};
 use crate::mail::{Mail, NEWS, OPEN_PANEL};
 use crate::tray::Tray;
-use crate::{clock, startup, switches};
+use crate::{clock, setup, startup, switches};
 use anyhow::Result;
 use klybbi_core::{Key, Motion, Profile, Touch};
 use klybbi_license::License;
-use klybbi_link::{Place, State, SwitchInfo, ToEngine, ToPanel};
+use klybbi_link::{Place, State, SwitchInfo, ToEngine, ToPanel, Version};
 use std::sync::Arc;
 use std::sync::mpsc::Receiver;
-use std::time::{Duration, Instant};
+use std::time::{Duration, Instant, SystemTime};
 use windows::Win32::Foundation::HWND;
 use windows::Win32::UI::WindowsAndMessaging::{
     KillTimer, PostQuitMessage, SetTimer, WM_CLOSE, WM_ENDSESSION, WM_SETTINGCHANGE, WM_TIMER,
@@ -23,6 +23,10 @@ use windows::Win32::UI::WindowsAndMessaging::{
 const PREVIEW_TIMER: usize = 1;
 const HOUR_TIMER: usize = 2;
 const HOUR_MS: u32 = 60 * 60 * 1_000;
+const UPDATE_TIMER: usize = 3;
+/// After Windows starts, the internet may need a moment.
+const FIRST_LOOK_MS: u32 = 60 * 1_000;
+const DAY: Duration = Duration::from_secs(24 * 60 * 60);
 
 /// The time between two steps of a preview.
 const PREVIEW_STEP_MS: u32 = 75;
@@ -60,6 +64,9 @@ pub enum News {
     MuteForAnHour,
     ReleaseSounds,
     StartWithWindows,
+    LookForUpdates,
+    /// The newest version that is not this one, or empty.
+    Newest(String),
     Exit,
     /// A switch that was picked in the panel is ready.
     Loaded(String, Box<Profile>),
@@ -105,7 +112,12 @@ impl App {
         let switch = Arc::new(profile.switch);
         let mut app = Self {
             window,
-            tray: Tray::new(&news, settings.release_sounds, startup::is_on())?,
+            tray: Tray::new(
+                &news,
+                settings.release_sounds,
+                startup::is_on(),
+                settings.look_for_updates,
+            )?,
             news,
             inbox,
             gain: settings.gain(),
@@ -123,15 +135,26 @@ impl App {
             preview: &[],
         };
         app.show_icon();
+        if setup::is_installed() {
+            app.set_timer(UPDATE_TIMER, FIRST_LOOK_MS);
+        }
         Ok(app)
     }
 
-    /// New users see where Klybbi lives, and where to enter their license key.
-    pub fn open_panel_if_needed(&mut self) {
-        if !self.settings.welcomed || self.license.is_none() {
+    /// New users see where Klybbi lives, and where to enter their license key. After an update
+    /// (`updated`), people see that it worked.
+    pub fn open_panel_if_needed(&mut self, updated: bool) {
+        if updated || !self.settings.welcomed || self.license.is_none() {
             self.settings.welcomed = true;
             self.save();
             self.open_panel(None);
+        }
+    }
+
+    /// Once a day. Without internet, it tries again after an hour.
+    fn look_for_updates(&self) {
+        if self.settings.look_for_updates && self.settings.looked_on != today() {
+            look_for_updates(&self.news);
         }
     }
 
@@ -194,6 +217,17 @@ impl App {
                 let _ = startup::set(self.tray.starts_with_windows());
                 // If Windows refused it, the check mark must not say otherwise.
                 self.tray.show_start_with_windows(startup::is_on());
+            }
+            News::LookForUpdates => {
+                self.settings.look_for_updates = self.tray.looks_for_updates();
+                self.save();
+                self.changed_outside_the_panel();
+            }
+            News::Newest(version) => {
+                self.settings.newest = version;
+                self.settings.looked_on = today();
+                self.save();
+                self.changed_outside_the_panel();
             }
             // SAFETY: only ends the message loop of this thread.
             News::Exit => unsafe { PostQuitMessage(0) },
@@ -306,6 +340,8 @@ impl App {
     }
 
     fn state(&self) -> State {
+        let newest = self.settings.newest.parse().ok();
+        let newer = newest.filter(|newest| *newest > Version::this());
         State {
             licensed: self.license.is_some(),
             wrong_key: false,
@@ -315,6 +351,7 @@ impl App {
             switch: self.settings.switch.clone(),
             switches: self.switches.clone(),
             first_time: !self.settings.understood,
+            newer: newer.filter(|_| self.settings.look_for_updates),
         }
     }
 
@@ -349,6 +386,12 @@ impl App {
     }
 }
 
+/// The number of days since 1970.
+fn today() -> u64 {
+    let now = SystemTime::now().duration_since(SystemTime::UNIX_EPOCH);
+    now.map_or(0, |time| time.as_secs() / DAY.as_secs())
+}
+
 impl Handler for App {
     fn key(&mut self, key: Option<Key>, motion: Motion, time: u64) {
         self.play(key, motion, time);
@@ -368,6 +411,10 @@ impl Handler for App {
                 self.stop_timer(HOUR_TIMER);
                 self.show_icon();
                 self.changed_outside_the_panel();
+            }
+            (WM_TIMER, UPDATE_TIMER) => {
+                self.look_for_updates();
+                self.set_timer(UPDATE_TIMER, HOUR_MS);
             }
             // Perhaps the taskbar became light or dark.
             (WM_SETTINGCHANGE, _) => self.show_icon(),

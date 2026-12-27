@@ -14,6 +14,8 @@ use windows::Win32::UI::WindowsAndMessaging::{
 
 const WORDS: &str = "--veloapp-";
 const UNINSTALL: &str = "--veloapp-uninstall";
+/// Before an update replaces this version.
+const REPLACED: &str = "--veloapp-obsolete";
 
 const LONGEST_WAIT: Duration = Duration::from_secs(10);
 
@@ -27,7 +29,21 @@ pub fn answer(argument: Option<&str>) -> bool {
             config::delete(&folder);
         }
     }
+    if argument == Some(REPLACED) {
+        // Otherwise the update stops it by force, perhaps while it saves.
+        close_running_klybbi();
+    }
     argument.is_some_and(|argument| argument.starts_with(WORDS))
+}
+
+/// `false` if this program was started from another place, so nothing can update it.
+pub fn is_installed() -> bool {
+    std::env::current_exe().is_ok_and(|program| {
+        let mut folders = program.ancestors().skip(2);
+        folders
+            .next()
+            .is_some_and(|folder| folder.join("Update.exe").exists())
+    })
 }
 
 fn close_running_klybbi() {
@@ -60,14 +76,11 @@ mod tests {
         }
     }
 
-    // Uninstalling is left out: it would close the Klybbi that runs on this PC.
+    // Uninstalling and replacing are left out: they would close the Klybbi that runs on
+    // this PC.
     #[test]
     fn klybbi_does_not_start_while_it_is_being_installed() {
-        for argument in [
-            "--veloapp-install",
-            "--veloapp-updated",
-            "--veloapp-obsolete",
-        ] {
+        for argument in ["--veloapp-install", "--veloapp-updated"] {
             assert!(answer(Some(argument)));
         }
     }

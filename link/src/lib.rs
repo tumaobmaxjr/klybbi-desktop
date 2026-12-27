@@ -7,7 +7,9 @@
 
 use serde::de::DeserializeOwned;
 use serde::{Deserialize, Serialize};
+use std::fmt;
 use std::io::{self, BufRead, Write};
+use std::str::FromStr;
 
 /// Everything that the panel shows.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
@@ -26,6 +28,8 @@ pub struct State {
     pub switches: Vec<SwitchInfo>,
     /// Klybbi was never opened before, so explain where its icon is.
     pub first_time: bool,
+    /// There is a newer version.
+    pub newer: Option<Version>,
 }
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
@@ -52,6 +56,35 @@ pub struct Place {
     pub top: i32,
     pub right: i32,
     pub bottom: i32,
+}
+
+/// A version, such as 1.2.3.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Serialize, Deserialize)]
+pub struct Version([u32; 3]);
+
+impl Version {
+    /// The version of this program. The engine and the panel always have the same one.
+    pub fn this() -> Self {
+        let version = env!("CARGO_PKG_VERSION");
+        version.parse().expect("Cargo.toml has a normal version")
+    }
+}
+
+impl FromStr for Version {
+    type Err = ();
+
+    fn from_str(text: &str) -> Result<Self, ()> {
+        let numbers: Result<Vec<_>, _> = text.split('.').map(str::parse).collect();
+        let numbers = numbers.map_err(|_| ())?;
+        Ok(Self(numbers.try_into().map_err(|_| ())?))
+    }
+}
+
+impl fmt::Display for Version {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        let [major, minor, patch] = self.0;
+        write!(f, "{major}.{minor}.{patch}")
+    }
 }
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
@@ -115,6 +148,18 @@ mod tests {
             assert_eq!(receive(&mut line).unwrap(), Some(message));
         }
         assert_eq!(receive::<ToEngine>(&mut line).unwrap(), None);
+    }
+
+    #[test]
+    fn versions_are_compared_as_numbers() {
+        let version = |text: &str| text.parse::<Version>();
+        assert!(version("1.10.0") > version("1.9.9"));
+        assert!(version("2.0.0") > version("1.99.99"));
+        assert_eq!(version("0.1.0").unwrap().to_string(), "0.1.0");
+        assert_eq!(Version::this().to_string(), env!("CARGO_PKG_VERSION"));
+        for wrong in ["", "1", "1.2", "1.2.3.4", "1.2.3-beta", "a.b.c", "1.-2.3"] {
+            assert!(version(wrong).is_err(), "{wrong}");
+        }
     }
 
     #[test]

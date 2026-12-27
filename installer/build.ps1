@@ -1,4 +1,5 @@
 # Builds the installer: target\installer\Klybbi-Setup.exe
+# and what an update needs: target\installer\packed.
 # Needs Rust, Visual Studio Build Tools and .NET. Nothing is published.
 #Requires -Version 7
 $ErrorActionPreference = 'Stop'
@@ -41,6 +42,10 @@ try {
             $text = $encoding.GetString($bytes)
             if ($text -match '(?i)[a-z]:[\\/]+users[\\/]') { throw "$program has the path of a user folder in it" }
             if ($text -match '(?i)(vcruntime|msvcp)\d+\.dll') { throw "$program needs $($Matches[0]), which not every PC has" }
+            # The engine hears the keys, so it must not be able to go online.
+            if ($program -eq 'klybbi-engine.exe' -and $text -match '(?i)winhttp|wininet|ws2_32|urlmon') {
+                throw "$program has internet code: $($Matches[0])"
+            }
         }
     }
 

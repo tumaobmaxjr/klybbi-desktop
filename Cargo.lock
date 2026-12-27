@@ -1763,10 +1763,14 @@ dependencies = [
 name = "klybbi-panel"
 version = "0.1.0"
 dependencies = [
+ "anyhow",
  "eframe",
  "egui_kittest",
  "klybbi-link",
  "raw-window-handle",
+ "serde",
+ "serde_json",
+ "sha2",
  "windows",
  "winresource",
 ]

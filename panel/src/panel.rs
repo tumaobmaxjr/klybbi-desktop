@@ -30,8 +30,23 @@ const LOCKED: &str = "Paste your license key to turn on the sounds.";
 const NO_KEY: &str = "No key yet? Test the sound, then get one on the Klybbi website.";
 const WRONG_KEY: &str = "This key doesn't work. Copy all of it, starting with KLYBBI.";
 
+const UPDATING: &str = "Klybbi starts again by itself.";
+const UPDATE_FAILED: &str = "That didn't work. Check your internet and try again.";
+
+/// Where an update is.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Update {
+    No,
+    /// The user clicked the button.
+    Asked,
+    /// How much is downloaded, from 0 to 100.
+    Downloading(u8),
+    Failed,
+}
+
 pub struct Panel {
     pub state: State,
+    pub update: Update,
     /// What is in the field for the license key.
     license: String,
     /// Part of a wheel step that wasn't enough to change the volume.
@@ -44,6 +59,7 @@ impl Panel {
     pub fn new(state: State) -> Self {
         Self {
             state,
+            update: Update::No,
             license: String::new(),
             wheel: 0.0,
             changes: Vec::new(),
@@ -59,6 +75,7 @@ impl Panel {
             ui.add_space(GAP);
             if !self.state.licensed {
                 self.ask_for_license(ui);
+                self.offer_update(ui);
                 return;
             }
             if self.state.first_time {
@@ -70,6 +87,7 @@ impl Panel {
             }
             line(ui);
             self.volume(ui);
+            self.offer_update(ui);
         });
         shown.response.rect.height()
     }
@@ -193,6 +211,33 @@ impl Panel {
         ui.add_space(4.0);
     }
 
+    fn offer_update(&mut self, ui: &mut Ui) {
+        let Some(version) = self.state.newer else {
+            return;
+        };
+        line(ui);
+        let colors = colors(ui);
+        if let Update::Asked | Update::Downloading(_) = self.update {
+            let words = match self.update {
+                Update::Downloading(percent @ 1..) => format!("Updating\u{2026} {percent}%"),
+                _ => "Updating\u{2026}".into(),
+            };
+            paragraph(ui, INSIDE, &words, colors.text);
+            paragraph(ui, INSIDE, UPDATING, colors.quiet);
+        } else {
+            if self.update == Update::Failed {
+                paragraph(ui, INSIDE, UPDATE_FAILED, colors.text);
+                ui.add_space(8.0);
+            }
+            let word = format!("Update to {version}");
+            let place = row(ui, 30.0).shrink2(vec2(INSIDE, 0.0));
+            if key(ui, place, &word, &word, &Look::Plain).clicked() {
+                self.update = Update::Asked;
+            }
+        }
+        ui.add_space(4.0);
+    }
+
     fn switch(&mut self, ui: &mut Ui, switch: &SwitchInfo) {
         let chosen = switch.id == self.state.switch;
         let color = self.color(colors(ui));
@@ -290,6 +335,7 @@ mod tests {
                 switch("thunder", "Thunder", Group::Clicky),
             ],
             first_time: false,
+            newer: None,
         }
     }
 
@@ -430,6 +476,34 @@ mod tests {
         click(&mut panel, "Got it");
         assert_eq!(changes(&mut panel), [ToEngine::Understood]);
         assert!(panel.query_by_label(WELCOME).is_none());
+    }
+
+    #[test]
+    fn an_update_starts_only_after_a_click_and_can_be_tried_again() {
+        let mut panel = open(state());
+        assert!(panel.query_by_label("Update to 9.1.0").is_none());
+        for licensed in [true, false] {
+            let mut panel = open(State {
+                licensed,
+                newer: Some("9.1.0".parse().unwrap()),
+                ..state()
+            });
+            assert_eq!(panel.state().update, Update::No);
+            click(&mut panel, "Update to 9.1.0");
+            assert_eq!(panel.state().update, Update::Asked);
+
+            panel.state_mut().update = Update::Downloading(40);
+            panel.run();
+            assert!(panel.query_by_label("Updating\u{2026} 40%").is_some());
+            assert!(panel.query_by_label("Update to 9.1.0").is_none());
+
+            panel.state_mut().update = Update::Failed;
+            panel.run();
+            assert!(panel.query_by_label(UPDATE_FAILED).is_some());
+            click(&mut panel, "Update to 9.1.0");
+            assert_eq!(panel.state().update, Update::Asked);
+        }
+        assert_eq!(changes(&mut panel), []);
     }
 
     #[test]

@@ -42,6 +42,28 @@ impl Panel {
     }
 }
 
+/// Asks for the newest version. The engine has no internet code, so the panel's program does
+/// it, without a window. Without internet, there is no news.
+pub fn look_for_updates(news: &Mail<News>) {
+    let news = news.clone();
+    std::thread::spawn(move || {
+        let answer = std::env::current_exe().and_then(|program| {
+            Command::new(program.with_file_name(PROGRAM))
+                .arg("--look")
+                .stdin(Stdio::null())
+                .stderr(Stdio::null())
+                .creation_flags(CREATE_NO_WINDOW.0)
+                .output()
+        });
+        if let Ok(answer) = answer
+            && answer.status.success()
+        {
+            let version = String::from_utf8_lossy(&answer.stdout).trim().into();
+            news.send(News::Newest(version));
+        }
+    });
+}
+
 /// Runs the panel until it closes.
 fn run(messages: Receiver<ToPanel>, news: &Mail<News>) -> Result<()> {
     let program = std::env::current_exe()?.with_file_name(PROGRAM);

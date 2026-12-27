@@ -34,6 +34,11 @@ pub struct Settings {
     pub understood: bool,
     /// The license key, or empty.
     pub license: String,
+    pub look_for_updates: bool,
+    /// The last day that it looked for a new version, counted from 1970.
+    pub looked_on: u64,
+    /// The newest version it found, or empty.
+    pub newest: String,
 }
 
 impl Default for Settings {
@@ -46,6 +51,9 @@ impl Default for Settings {
             welcomed: false,
             understood: false,
             license: String::new(),
+            look_for_updates: true,
+            looked_on: 0,
+            newest: String::new(),
         }
     }
 }

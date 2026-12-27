@@ -27,7 +27,7 @@ multiple-versions = "warn"
 wildcards = "deny"
 allow-wildcard-paths = true
 # The engine hears every key, so it must never contain internet code.
-# When the panel needs updates, allow the crate for the panel only, with `wrappers`.
+# The panel needs none of these either. It uses Windows' own internet functions.
 deny = [
     { crate = "reqwest" },
     { crate = "ureq" },

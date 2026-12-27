@@ -566,7 +566,7 @@ These cost nothing and could change the whole plan, so do them first.
 
 Milestone 2 is the riskiest. Do not polish sounds before it works.
 
-**After milestone 6,** put a simple installer on 3-5 other people's PCs. Write down every warning Windows and the antivirus show, because it is better to learn this early. `installer/build.ps1` makes that installer. It has no updates yet; those come with milestone 15.
+**After milestone 6,** put a simple installer on 3-5 other people's PCs. Write down every warning Windows and the antivirus show, because it is better to learn this early. `installer/build.ps1` makes that installer. It also makes the files for updates.
 
 ### Suggested: a smaller 1.0
 
@@ -920,7 +920,7 @@ This is a plan, not legal advice. A lawyer check is best. If there is no budget 
 | **Settings** | Stored in `%APPDATA%\Klybbi`, with the license key, and removed when the app is uninstalled |
 | **License key** | Has the buyer's name in it. Checked on the PC, never sent. We keep a list of sales with the name, amount, payment reference and key. |
 | **Your own sounds** | Stored in `Documents\Klybbi Sounds` and kept after uninstalling. If Windows backs up Documents to OneDrive, they are copied there too. Explain how to delete them. |
-| **Internet** | One use only: the panel asks GitHub for the newest version, at most once a day, and this can be turned off. Typing is never part of it. |
+| **Internet** | One use only: the part of Klybbi that never hears keys asks GitHub for the newest version, once a day, and downloads it when the user asks. This can be turned off with **Look for updates**. Typing is never part of it. |
 | **Crash reports** | Never sent automatically. The user can choose to attach a log, and the log never contains keys. |
 | **Website** | Typing in the demo stays in the browser. Vercel, our host, receives visitor details such as IP addresses. |
 | **Shared links** | The sound settings are inside the link itself. The website never receives them. |
@@ -1020,6 +1020,8 @@ Unfinished work stays on its own branch. `develop` should always start and run, 
 |---|---|
 | Windows app | The tag builds the installer. Test it, scan it, then publish it in `klybbi-releases`. |
 | Website | Merging into `main` updates the live site |
+
+**What an update needs:** the version in `Cargo.toml` is higher than before and has only numbers, such as `1.0.1`. The release in `klybbi-releases` has these three files from `target\installer`, and is marked as the latest: `Klybbi-Setup.exe`, `packed\Klybbi-1.0.1-full.nupkg` and `packed\releases.win.json`. Klybbi finds them within a day. Turn on two-step login for GitHub, because whoever can publish there can change Klybbi on everyone's PC.
 
 **Betas:** tag `develop`, such as `v1.0.0-beta.1`, and send that installer to the testers by a private link.
 
