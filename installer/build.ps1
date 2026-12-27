@@ -48,6 +48,7 @@ try {
     dotnet tool restore | Out-Null
     dotnet vpk pack --packId Klybbi --runtime win-x64 --packVersion $version --packTitle Klybbi --packAuthors Klybbi `
         --packDir $files --mainExe klybbi-engine.exe --icon installer\klybbi.ico `
+        --splashImage installer\splash.gif --splashProgressColor None `
         --shortcuts StartMenuRoot --delta None --noPortable --outputDir $packed
     $setup = Join-Path $target 'Klybbi-Setup.exe'
     Copy-Item "$packed\Klybbi-win-Setup.exe" $setup
