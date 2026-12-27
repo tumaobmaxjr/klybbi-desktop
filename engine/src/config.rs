@@ -32,6 +32,8 @@ pub struct Settings {
     pub welcomed: bool,
     /// The explanation for new users was read.
     pub understood: bool,
+    /// The license key, or empty.
+    pub license: String,
 }
 
 impl Default for Settings {
@@ -43,6 +45,7 @@ impl Default for Settings {
             switch: builtin::FIRST.into(),
             welcomed: false,
             understood: false,
+            license: String::new(),
         }
     }
 }
