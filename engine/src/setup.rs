@@ -4,7 +4,7 @@
 //!
 //! No windows or messages may show, and the program has to end within 15 seconds.
 
-use crate::{config, input};
+use crate::{config, input, startup};
 use std::time::Duration;
 use windows::Win32::Foundation::{CloseHandle, LPARAM, WPARAM};
 use windows::Win32::System::Threading::{OpenProcess, PROCESS_SYNCHRONIZE, WaitForSingleObject};
@@ -22,6 +22,7 @@ pub fn answer(argument: Option<&str>) -> bool {
     if argument == Some(UNINSTALL) {
         // It would save its settings again while it closes.
         close_running_klybbi();
+        let _ = startup::set(false);
         if let Ok(folder) = config::folder() {
             config::delete(&folder);
         }

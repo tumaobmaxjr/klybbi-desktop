@@ -15,7 +15,7 @@ Speed comes first: a key press must sound instant. Measure the delay before and 
   - `input.rs`: Raw Input. Which key was pressed is used at that moment to choose a sound, and never leaves the input thread.
   - `app.rs`: ties everything together on the main thread, which hears the keys. Nothing there may wait.
   - `audio.rs`: the audio thread and its callback. `output.rs`: the connection to the speakers.
-  - `setup.rs`: answers the installer, for example when Klybbi is uninstalled.
+  - `setup.rs`: answers the installer, for example when Klybbi is uninstalled. `startup.rs`: starting with Windows.
   - `tray.rs`: the icon near the clock. `link.rs`: starts the panel and talks to it. `config.rs`: saved settings.
   - `examples/measure_delay.rs`: measures the delay. Start the engine first.
 - `license/`: license keys. The engine checks them without internet, and makes no sound without one. Never change `PUBLIC` or what an old key means: people paid for their keys. After a refund, add the number of the key to `REFUNDED`.

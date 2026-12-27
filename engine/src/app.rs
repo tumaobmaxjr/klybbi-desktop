@@ -7,7 +7,7 @@ use crate::input::Handler;
 use crate::link::Panel;
 use crate::mail::{Mail, NEWS, OPEN_PANEL};
 use crate::tray::Tray;
-use crate::{clock, switches};
+use crate::{clock, startup, switches};
 use anyhow::Result;
 use klybbi_core::{Key, Motion, Profile, Touch};
 use klybbi_license::License;
@@ -59,6 +59,7 @@ pub enum News {
     Mute,
     MuteForAnHour,
     ReleaseSounds,
+    StartWithWindows,
     Exit,
     /// A switch that was picked in the panel is ready.
     Loaded(String, Box<Profile>),
@@ -104,7 +105,7 @@ impl App {
         let switch = Arc::new(profile.switch);
         let mut app = Self {
             window,
-            tray: Tray::new(&news, settings.release_sounds)?,
+            tray: Tray::new(&news, settings.release_sounds, startup::is_on())?,
             news,
             inbox,
             gain: settings.gain(),
@@ -188,6 +189,11 @@ impl App {
                 self.tray.show_release_sounds(self.settings.release_sounds);
                 self.save();
                 self.start_preview(SAMPLE);
+            }
+            News::StartWithWindows => {
+                let _ = startup::set(self.tray.starts_with_windows());
+                // If Windows refused it, the check mark must not say otherwise.
+                self.tray.show_start_with_windows(startup::is_on());
             }
             // SAFETY: only ends the message loop of this thread.
             News::Exit => unsafe { PostQuitMessage(0) },

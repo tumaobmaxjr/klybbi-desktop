@@ -8,6 +8,7 @@ $settings = Join-Path $env:APPDATA $Id
 $shortcut = Join-Path ([Environment]::GetFolderPath('Programs')) "$Id.lnk"
 $entry = "HKCU:\Software\Microsoft\Windows\CurrentVersion\Uninstall\$Id"
 $places = $installed, $settings, $shortcut, $entry
+$startup = 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Run'
 
 function Test-Within([string]$what, [int]$seconds, [scriptblock]$check) {
     $end = (Get-Date).AddSeconds($seconds)
@@ -36,7 +37,13 @@ Test-Within 'starts from the Start menu' 20 { Get-Programs 'engine' }
 Test-Within 'opens the panel the first time' 20 { Get-Programs 'panel' }
 Test-Within 'saves its settings' 5 { Test-Path "$settings\settings.toml" }
 
+# As if "Start with Windows" was turned on in the menu.
+Set-ItemProperty $startup $Id "`"$installed\current\klybbi-engine.exe`""
+
 # Uninstalls while Klybbi runs, as most people would.
 Start-Process "$installed\Update.exe" '--silent', '--uninstall' -Wait
 Test-Within 'stops when it is uninstalled' 15 { -not (Get-Programs) }
 Test-Within 'leaves nothing behind' 15 { -not ($places | Where-Object { Test-Path $_ }) }
+Test-Within 'does not start with Windows any more' 5 {
+    -not (Get-ItemProperty $startup $Id -ErrorAction Ignore)
+}
