@@ -139,7 +139,13 @@ impl App {
     }
 
     fn play(&mut self, key: Option<Key>, motion: Motion, time: u64) {
-        if !self.sounding() || self.gain == 0.0 {
+        if self.sounding() {
+            self.sound(key, motion, time);
+        }
+    }
+
+    fn sound(&mut self, key: Option<Key>, motion: Motion, time: u64) {
+        if self.gain == 0.0 {
             return;
         }
         if motion == Motion::Up && !self.settings.release_sounds {
@@ -213,6 +219,10 @@ impl App {
             }
             ToEngine::Understood => self.settings.understood = true,
             ToEngine::Unlock(key) => self.unlock(key),
+            ToEngine::TestSound => {
+                self.preview = PREVIEW;
+                self.next_preview_step();
+            }
             // Comes back as `News::Loaded`.
             ToEngine::Pick(_) => {}
         }
@@ -266,7 +276,10 @@ impl App {
     fn next_preview_step(&mut self) {
         if let Some(((name, motion), rest)) = self.preview.split_first() {
             self.preview = rest;
-            self.play(Key::from_name(name), *motion, clock::now());
+            // Without a license, the only preview is the test sound.
+            if self.sounding() || self.license.is_none() {
+                self.sound(Key::from_name(name), *motion, clock::now());
+            }
             self.set_timer(PREVIEW_TIMER, PREVIEW_STEP_MS);
         } else {
             self.stop_timer(PREVIEW_TIMER);

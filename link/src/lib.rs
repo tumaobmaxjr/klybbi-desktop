@@ -74,6 +74,8 @@ pub enum ToEngine {
     Understood,
     /// A license key that the user entered. The engine answers with `ToPanel::Changed`.
     Unlock(String),
+    /// Hear if Klybbi works on this PC, also without a license key.
+    TestSound,
 }
 
 /// Writes one message.

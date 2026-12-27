@@ -739,7 +739,7 @@ Read each one's `SKILL.md` and scripts before installing. The ones for milestone
 - [x] Free or paid: **paid, one payment with a license key** (decided December 27, 2026, before that: free first)
 - [x] Price and payments: **about ₱149, no trial, paid by hand at first** (decided December 27, 2026, section 18)
 - [ ] Price for other countries
-- [ ] Refund policy
+- [x] Refunds: **only if Klybbi doesn't work and we can't fix it, within 14 days** (decided December 27, 2026)
 - [ ] Smaller 1.0: move Record, the visualizer and small extras to 1.1 (section 7)
 - [ ] The 24 cute switch names (section 4)
 - [x] Where to get it: **our own website, without the Microsoft Store**
@@ -854,7 +854,7 @@ Quiet in password boxes exists on Mac, in Kachunk.
 | More switch sounds, the most common wish | 4 of 10 Klack reviews shown, Hacker News | 24 switches plus Design in version 1, more with each update |
 | Proof that it isn't a keylogger | Hacker News | The part that hears keys has no internet code, plus privacy checks and the first-run screen |
 | Quiet in calls | Hacker News, Mechvibes users | Smart mute, on by default |
-| Try it properly before paying | Hacker News | The demo on the website, and a clear refund policy |
+| Try it properly before paying | Hacker News | The demo on the website, and a test sound in the app before buying |
 | Own MP3 files and muting single sounds | Mechvibes users | Import, and volume per key |
 | No burst of sounds when a language keyboard corrects a word | Mechvibes 3.5.8 | "Keys sent by software" rule |
 | Sound for on-screen keyboards | Mechvibes 3.5.8 | Separate switch |
@@ -939,7 +939,7 @@ This is a plan, not legal advice. A lawyer check is best. If there is no budget 
 | **Not allowed** | Changing Klybbi to spy on someone's typing, or reselling the app or sounds we recorded ourselves |
 | **Games** | Some games may object to background apps. We can't promise it is allowed in every game. |
 | **No guarantee** | Provided as is, with limits on our responsibility as far as the law allows |
-| **Refunds** | Still to decide |
+| **Refunds** | Within 14 days, if Klybbi doesn't work on the buyer's PC and we can't fix it. Not for a change of mind. After a refund, the key may not be used anymore. |
 | **Updates** | Included. We can't promise how long we will keep making them. |
 | **Ownership** | The code, name, mascot and our own recordings belong to us. Other built-in sounds belong to the people who recorded them and keep their own licenses, listed in the credits. |
 | **Which law applies** | The country where Klybbi is run from |
@@ -1080,7 +1080,7 @@ Never: ads, selling user data, or subscriptions.
 By hand, because it needs no payment company and no server:
 
 1. The website shows the price and a **Message us to buy** button. No payment page and no QR code.
-2. The buyer writes to us, and we send the QR code of our bank account.
+2. The buyer installs Klybbi first and clicks **Test sound**, so they know that it works on their PC. Then they write to us, and we send the QR code of our bank account.
 3. They pay and send the reference number.
 4. We look **in our own bank app** if the money is there. A screenshot is easy to fake.
 5. We make a key with the key maker and send it.
@@ -1098,7 +1098,17 @@ Say on the website how long this can take, such as "within 24 hours".
 - `keymaker/` makes them, and is never part of the installer. It keeps a list of all sales, which is also needed for taxes.
 - The secret that makes the keys is `secret.key` in the folder `Klybbi Keys` of the person who sells Klybbi. **Keep a copy on a USB stick.** Without it, no new keys can be made for the app that people have. Whoever gets it can make keys too, so it never goes into git, a chat or an email.
 - `license/src/lib.rs` describes the format. The engine checks a key without internet.
+- After a refund, the number of the key goes into `REFUNDED` in the same file, and the next version refuses it. Older versions keep working, because the app never goes online to ask.
 - A key can't be limited to a number of PCs without a server. The buyer's name in it has to be enough.
+
+### Refunds
+
+Within 14 days, only if Klybbi doesn't work on the buyer's PC and we can't fix it. Not for a change of mind.
+
+- Say this next to the price, with what Klybbi can't do: it is silent in apps that run as administrator.
+- Ask what is wrong first, with a screenshot or a short video, and try to fix it.
+- Send the money back to the account that paid, and mark it in `sales.csv`. Never delete a line there, because a key's number must not be used again.
+- [ ] Ask the DTI if there are other rules for apps and license keys.
 
 ### The giveaway
 
@@ -1153,8 +1163,8 @@ Windows doesn't know us yet, so people will see one of these:
 ### From visitor to user
 
 1. Tries the keyboard on the website, or opens a sound a friend shared.
-2. Clicks **Message us to buy**, pays, and gets a key.
-3. Downloads Klybbi, sees how to pass the Windows warning, installs it and pastes the key.
+2. Downloads Klybbi, sees how to pass the Windows warning, installs it and hears the test sound.
+3. Clicks **Message us to buy**, pays, gets a key and pastes it.
 4. Picks a favorite switch and makes a sound.
 5. Shares the sound by link, and a friend starts at step 1.
 
@@ -1165,7 +1175,7 @@ Windows doesn't know us yet, so people will see one of these:
 - [ ] Product page: icon, screenshots, short video, privacy link
 - [ ] Support email
 - [ ] Website on a host that allows selling
-- [ ] Refund policy decided, and on the website
+- [ ] Refund rule on the website, before people pay
 - [ ] Business registered with the BIR, with an accountant's advice
 - [ ] Copy of `secret.key` in a safe place
 - [ ] The whole sale tried once with a friend: message, payment, key and refund

@@ -27,7 +27,7 @@ const WELCOME: &str = "Klybbi lives beside the clock. If you can't see its icon,
                        sends what you type.";
 
 const LOCKED: &str = "Paste your license key to turn on the sounds.";
-const NO_KEY: &str = "No key yet? Get one on the Klybbi website.";
+const NO_KEY: &str = "No key yet? Test the sound, then get one on the Klybbi website.";
 const WRONG_KEY: &str = "This key doesn't work. Copy all of it, starting with KLYBBI.";
 
 pub struct Panel {
@@ -136,7 +136,15 @@ impl Panel {
         let paste = self.license.trim().is_empty() || self.state.wrong_key;
         let word = if paste { "Paste key" } else { "Unlock" };
         let place = row(ui, 30.0).shrink2(vec2(INSIDE, 0.0));
-        if key(ui, place, word, word, &Look::Plain).clicked() {
+        let (left, right) = place.split_left_right_at_fraction(0.5);
+        let (left, right) = (
+            left.with_max_x(left.right() - 4.0),
+            right.with_min_x(right.left() + 4.0),
+        );
+        if key(ui, right, "Test sound", "Test sound", &Look::Plain).clicked() {
+            self.changes.push(ToEngine::TestSound);
+        }
+        if key(ui, left, word, word, &Look::Plain).clicked() {
             if paste {
                 // Comes back as `Event::Paste`.
                 ui.ctx().send_viewport_cmd(ViewportCommand::RequestPaste);
@@ -385,6 +393,13 @@ mod tests {
         panel.event(Event::Paste("KLYBBI-56".into()));
         panel.run();
         assert_eq!(changes(&mut panel), [ToEngine::Unlock("KLYBBI-56".into())]);
+    }
+
+    #[test]
+    fn the_sound_can_be_tested_without_a_key() {
+        let mut panel = open(locked());
+        click(&mut panel, "Test sound");
+        assert_eq!(changes(&mut panel), [ToEngine::TestSound]);
     }
 
     #[test]

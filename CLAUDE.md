@@ -18,7 +18,7 @@ Speed comes first: a key press must sound instant. Measure the delay before and 
   - `setup.rs`: answers the installer, for example when Klybbi is uninstalled.
   - `tray.rs`: the icon near the clock. `link.rs`: starts the panel and talks to it. `config.rs`: saved settings.
   - `examples/measure_delay.rs`: measures the delay. Start the engine first.
-- `license/`: license keys. The engine checks them without internet, and makes no sound without one. Never change `PUBLIC` or what an old key means: people paid for their keys.
+- `license/`: license keys. The engine checks them without internet, and makes no sound without one. Never change `PUBLIC` or what an old key means: people paid for their keys. After a refund, add the number of the key to `REFUNDED`.
 - `keymaker/`: makes license keys, only for the person who sells Klybbi. Never part of the installer. It works in the folder `Klybbi Keys` in their own folder. Never open, show or copy `secret.key` in it.
 - `link/`: the messages between engine and panel.
 - `panel/`: the corner panel, its own program that closes completely. The engine starts it, so build both. The only part that may go online, and only to check for updates.

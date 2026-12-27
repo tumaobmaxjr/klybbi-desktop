@@ -22,6 +22,10 @@ const PUBLIC: [u8; 32] = [
     0xE4, 0xE6, 0x7B, 0xEF, 0x93, 0x9D, 0x6D, 0xC4, 0xCD, 0xF7, 0x27, 0x07, 0x59, 0x16, 0x18, 0xAB,
 ];
 
+/// The numbers of keys whose buyers got their money back. From the next version on, these
+/// don't work anymore. Older versions can't know about them.
+const REFUNDED: &[u32] = &[];
+
 const START: &str = "KLYBBI";
 /// Makes sure that a signature for something else is never a license.
 const MARK: &[u8] = b"Klybbi license\0";
@@ -40,13 +44,13 @@ pub struct License {
     pub name: String,
 }
 
-/// `None` if the key is not real. Spaces, line breaks and small letters don't matter,
+/// `None` if the key is not real or was refunded. Spaces, line breaks and small letters don't matter,
 /// because chat apps change those.
 pub fn check(key: &str) -> Option<License> {
-    check_with(key, &PUBLIC)
+    check_with(key, &PUBLIC, REFUNDED)
 }
 
-fn check_with(key: &str, public: &[u8; 32]) -> Option<License> {
+fn check_with(key: &str, public: &[u8; 32], refunded: &[u32]) -> Option<License> {
     if key.len() > LONGEST_KEY {
         return None;
     }
@@ -59,8 +63,9 @@ fn check_with(key: &str, public: &[u8; 32]) -> Option<License> {
 
     let (version, content) = content.split_first()?;
     let (number, name) = content.split_first_chunk()?;
-    (*version == VERSION).then_some(License {
-        number: u32::from_le_bytes(*number),
+    let number = u32::from_le_bytes(*number);
+    (*version == VERSION && !refunded.contains(&number)).then_some(License {
+        number,
         name: String::from_utf8(name.to_vec()).ok()?,
     })
 }
@@ -152,7 +157,7 @@ mod tests {
     }
 
     fn check(key: &str) -> Option<License> {
-        check_with(key, &public(&SECRET))
+        check_with(key, &public(&SECRET), &[])
     }
 
     #[test]
@@ -204,6 +209,13 @@ mod tests {
         let key = make(&license(12, "Juan"), &[8; 32]).unwrap();
         assert_eq!(check(&key), None);
         assert!(!fits(&SECRET));
+    }
+
+    #[test]
+    fn a_refunded_key_is_refused() {
+        let key = |number| make(&license(number, "Juan"), &SECRET).unwrap();
+        let works = |number| check_with(&key(number), &public(&SECRET), &[3, 12]).is_some();
+        assert_eq!([3, 4, 11, 12].map(works), [false, true, true, false]);
     }
 
     #[test]
