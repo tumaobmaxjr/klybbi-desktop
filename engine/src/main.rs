@@ -103,7 +103,7 @@ fn run() -> Result<()> {
     let saver = Saver::start(folder)?;
     let mail = Mail::new(window);
     let mut app = App::new(window, mail, settings, saver, profile, reports)?;
-    app.open_panel_the_first_time();
+    app.open_panel_if_needed();
     input::listen(window, app)?;
     input::run_messages()
 }

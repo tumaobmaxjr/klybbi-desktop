@@ -1,0 +1,15 @@
+[package]
+name = "klybbi-keymaker"
+description = "Makes license keys. Only for the person who sells Klybbi, never in the installer."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+publish.workspace = true
+
+[lints]
+workspace = true
+
+[dependencies]
+anyhow = "1.0.105"
+getrandom = "0.4.4"
+klybbi-license = { path = "../license" }

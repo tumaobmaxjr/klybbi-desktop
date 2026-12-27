@@ -10,6 +10,7 @@ use crate::tray::Tray;
 use crate::{clock, switches};
 use anyhow::Result;
 use klybbi_core::{Key, Motion, Profile, Touch};
+use klybbi_license::License;
 use klybbi_link::{Place, State, SwitchInfo, ToEngine, ToPanel};
 use std::sync::Arc;
 use std::sync::mpsc::Receiver;
@@ -71,6 +72,8 @@ pub struct App {
     inbox: Receiver<News>,
     settings: Settings,
     saver: Option<Saver>,
+    /// Without one, Klybbi makes no sound.
+    license: Option<License>,
     muted_for_now: bool,
     gain: f32,
     touch: Touch,
@@ -105,6 +108,7 @@ impl App {
             news,
             inbox,
             gain: settings.gain(),
+            license: klybbi_license::check(&settings.license),
             settings,
             saver: Some(saver),
             muted_for_now: false,
@@ -121,9 +125,9 @@ impl App {
         Ok(app)
     }
 
-    /// New users see where Klybbi lives.
-    pub fn open_panel_the_first_time(&mut self) {
-        if !self.settings.welcomed {
+    /// New users see where Klybbi lives, and where to enter their license key.
+    pub fn open_panel_if_needed(&mut self) {
+        if !self.settings.welcomed || self.license.is_none() {
             self.settings.welcomed = true;
             self.save();
             self.open_panel(None);
@@ -131,7 +135,7 @@ impl App {
     }
 
     fn sounding(&self) -> bool {
-        self.settings.on && !self.muted_for_now
+        self.license.is_some() && self.settings.on && !self.muted_for_now
     }
 
     fn play(&mut self, key: Option<Key>, motion: Motion, time: u64) {
@@ -208,10 +212,32 @@ impl App {
                 }
             }
             ToEngine::Understood => self.settings.understood = true,
+            ToEngine::Unlock(key) => self.unlock(key),
             // Comes back as `News::Loaded`.
             ToEngine::Pick(_) => {}
         }
         self.save();
+    }
+
+    fn unlock(&mut self, key: String) {
+        // A wrong key never takes away a license.
+        let license = klybbi_license::check(&key);
+        let wrong_key = license.is_none();
+        if !wrong_key {
+            self.license = license;
+            self.settings.license = key.trim().into();
+            self.settings.on = true;
+            self.show_icon();
+        }
+        if let Some((_, panel)) = &self.panel {
+            panel.send(ToPanel::Changed(State {
+                wrong_key,
+                ..self.state()
+            }));
+        }
+        if !wrong_key {
+            self.start_preview(PREVIEW);
+        }
     }
 
     fn set_on(&mut self, on: bool) {
@@ -262,6 +288,8 @@ impl App {
 
     fn state(&self) -> State {
         State {
+            licensed: self.license.is_some(),
+            wrong_key: false,
             on: self.settings.on,
             muted_for_now: self.muted_for_now,
             volume: self.settings.volume,
@@ -281,7 +309,8 @@ impl App {
     fn show_icon(&mut self) {
         let chosen = self.switches.iter().find(|s| s.id == self.settings.switch);
         let name = chosen.map_or("", |switch| &switch.name);
-        self.tray.show(self.sounding(), name);
+        let owner = self.license.as_ref().map(|license| license.name.as_str());
+        self.tray.show(self.sounding(), name, owner);
     }
 
     fn save(&self) {
