@@ -11,7 +11,8 @@
 //! | 4 | The number of the key, lowest byte first |
 //! | the rest | The buyer's name in UTF-8 |
 //!
-//! People paid for their keys, so a key that works now must always work.
+//! People paid for their keys, so a key that works now must always work, unless it is in
+//! `REFUNDED`.
 
 use ed25519_dalek::{SIGNATURE_LENGTH, Signature, Signer, SigningKey, VerifyingKey};
 

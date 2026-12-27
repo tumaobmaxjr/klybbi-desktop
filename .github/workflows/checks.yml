@@ -2,8 +2,11 @@ name: Checks
 
 on:
   pull_request:
+  # A merge has the same code as its pull request, so it isn't checked again. Only new
+  # crates need a run, because pull requests can only use a cache that was saved here.
   push:
     branches: [main, develop]
+    paths: [Cargo.lock, rust-toolchain.toml]
   workflow_dispatch:
 
 permissions:

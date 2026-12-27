@@ -74,6 +74,7 @@ Section 17 of `PLAN.md` decides how the panel looks. The ready-made skill `front
 
 - `main` holds released versions only. `develop` holds finished tasks. No direct commits or force-pushes to either.
 - One branch per task from `develop`: `feat/...`, `fix/...`, `chore/...`, `docs/...`. Squash and merge into `develop` through a pull request.
+- GitHub checks pull requests, not merges. So bring a branch up to date with `develop` before it is merged. The minutes are limited and Windows counts double, so push finished work, not every step.
 - `hotfix/...` starts from `main`, and `main` is merged back into `develop` right away.
 - Releases go from `develop` to `main` with a normal merge commit, then a tag such as `v1.0.0`.
 - Commit messages start with `feat:`, `fix:`, `chore:` or `docs:`.
