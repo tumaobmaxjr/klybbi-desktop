@@ -12,6 +12,7 @@ mod input;
 mod link;
 mod mail;
 mod output;
+mod setup;
 mod switches;
 mod tray;
 
@@ -52,6 +53,10 @@ fn main() {
 }
 
 fn run() -> Result<()> {
+    if setup::answer(std::env::args().nth(1).as_deref()) {
+        return Ok(());
+    }
+
     let mut measure = false;
     // The name of a built-in switch, or a sound pack zip.
     let mut switch = None;

@@ -22,3 +22,7 @@ windows = { version = "0.62.2", features = [
 
 [dev-dependencies]
 egui_kittest = "0.35.0"
+
+[build-dependencies]
+# The program's icon and name in Windows.
+winresource = "0.1.34"

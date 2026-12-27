@@ -567,7 +567,7 @@ These cost nothing and could change the whole plan, so do them first.
 
 Milestone 2 is the riskiest. Do not polish sounds before it works.
 
-**After milestone 6,** put a simple installer on 3-5 other people's PCs. Write down every warning Windows and the antivirus show, because it is better to learn this early.
+**After milestone 6,** put a simple installer on 3-5 other people's PCs. Write down every warning Windows and the antivirus show, because it is better to learn this early. `installer/build.ps1` makes that installer. It has no updates and no start with Windows yet; both come with milestone 15.
 
 ### Suggested: a smaller 1.0
 

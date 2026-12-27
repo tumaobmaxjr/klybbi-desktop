@@ -65,7 +65,7 @@ impl Settings {
 
     fn save(&self, folder: &Path) -> Result<()> {
         fs::create_dir_all(folder)?;
-        let new = folder.join("settings.new.toml");
+        let new = unfinished(folder);
         let mut out = File::create(&new)?;
         out.write_all(toml::to_string(self)?.as_bytes())?;
         out.sync_all()?;
@@ -85,6 +85,19 @@ fn file(folder: &Path) -> PathBuf {
 
 fn backup(folder: &Path) -> PathBuf {
     folder.join("settings.backup.toml")
+}
+
+fn unfinished(folder: &Path) -> PathBuf {
+    folder.join("settings.new.toml")
+}
+
+/// Deletes the settings when Klybbi is uninstalled. The folder stays if someone put other
+/// files in it.
+pub fn delete(folder: &Path) {
+    for path in [file(folder), backup(folder), unfinished(folder)] {
+        let _ = fs::remove_file(path);
+    }
+    let _ = fs::remove_dir(folder);
 }
 
 fn read(path: &Path) -> Option<Settings> {
@@ -189,6 +202,24 @@ mod tests {
         saver.save(&changed());
         drop(saver);
         assert_eq!(Settings::load(&folder.0), changed());
+    }
+
+    #[test]
+    fn uninstalling_deletes_the_settings_but_no_other_files() {
+        let folder = Folder::new("uninstall");
+        for _ in 0..2 {
+            changed().save(&folder.0).unwrap();
+        }
+        let other = folder.0.join("my notes.txt");
+        fs::write(&other, "keep").unwrap();
+        delete(&folder.0);
+        let left: Vec<_> = fs::read_dir(&folder.0).unwrap().collect();
+        assert_eq!(left.len(), 1);
+        assert!(other.exists());
+
+        fs::remove_file(other).unwrap();
+        delete(&folder.0);
+        assert!(!folder.0.exists());
     }
 
     #[test]
