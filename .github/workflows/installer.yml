@@ -1,0 +1,36 @@
+# Builds the installer and tries it on a clean Windows PC. Nothing is published.
+name: Installer
+
+on:
+  pull_request:
+    paths:
+      - .config/**
+      - .github/workflows/installer.yml
+      - installer/**
+      - "**/build.rs"
+      - engine/src/config.rs
+      - engine/src/setup.rs
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: installer-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  installer:
+    runs-on: windows-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+        with:
+          workspaces: ". -> target/installer"
+      - run: installer/build.ps1
+        shell: pwsh
+      - run: installer/test.ps1 -Setup target/installer/Klybbi-Setup.exe
+        shell: pwsh

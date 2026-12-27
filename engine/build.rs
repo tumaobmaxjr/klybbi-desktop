@@ -21,6 +21,15 @@ fn main() {
     }
     list.push_str("];\n");
     fs::write(target.join("switches.rs"), list).unwrap();
+
+    // What Windows shows in the Start menu and Task Manager.
+    println!("cargo:rerun-if-changed=../installer/klybbi.ico");
+    winresource::WindowsResource::new()
+        .set_icon("../installer/klybbi.ico")
+        .set("FileDescription", "Klybbi")
+        .set("ProductName", "Klybbi")
+        .compile()
+        .unwrap();
 }
 
 fn pack(switch: &Path) -> Vec<u8> {
