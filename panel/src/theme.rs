@@ -6,16 +6,11 @@ use eframe::egui::{
 use klybbi_link::Group;
 use std::sync::Arc;
 
-pub const WIDTH: f32 = 360.0;
-pub const EDGE: f32 = 20.0;
-/// Between keys that belong together.
-pub const SMALL_GAP: f32 = 8.0;
-/// Between parts of the panel.
-pub const GAP: f32 = 18.0;
+pub const WIDTH: f32 = 232.0;
+pub const EDGE: f32 = 8.0;
 
-pub const TITLE: f32 = 20.0;
-pub const TEXT: f32 = 15.0;
-pub const SMALL: f32 = 13.0;
+pub const TEXT: f32 = 14.0;
+pub const SMALL: f32 = 12.0;
 
 #[derive(Debug)]
 pub struct Colors {

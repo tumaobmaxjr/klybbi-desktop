@@ -25,7 +25,6 @@ pub fn info(id: &str, profile: &Profile) -> SwitchInfo {
             Some(Category::Clicky) => Group::Clicky,
             Some(Category::Quiet) | None => Group::Quiet,
         },
-        description: profile.description.clone(),
     }
 }
 
@@ -55,9 +54,14 @@ mod tests {
     fn every_built_in_switch_can_be_shown() {
         let switches = built_in().unwrap();
         assert_eq!(switches.len(), builtin::SWITCHES.len());
-        assert!(switches.iter().any(|switch| switch.name == "Bamboo"
-            && switch.group == Group::Thocky
-            && switch.description == "Recorded from Holy Panda."));
+        let bamboo = switches
+            .iter()
+            .find(|switch| switch.id == "bamboo")
+            .unwrap();
+        assert_eq!(
+            (bamboo.name.as_str(), bamboo.group),
+            ("Bamboo", Group::Thocky)
+        );
     }
 
     #[test]

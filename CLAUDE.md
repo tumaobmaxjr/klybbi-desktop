@@ -19,7 +19,7 @@ Speed comes first: a key press must sound instant. Measure the delay before and 
   - `examples/measure_delay.rs`: measures the delay. Start the engine first.
 - `link/`: the messages between engine and panel.
 - `panel/`: the corner panel, its own program that closes completely. The engine starts it, so build both. The only part that may go online, and only to check for updates.
-  - `theme.rs`: colors, font and sizes. `widgets.rs`: buttons that look like keys. `panel.rs`: what is on the panel. `window.rs`: where it opens.
+  - `theme.rs`: colors, font and sizes. `widgets.rs`: buttons that look like keys, and the drawn switch. `panel.rs`: what is on the panel. Keep it as small as a menu. `window.rs`: where it opens.
 - `profile-spec/`: the sound pack format (`FORMAT.md`), designed sounds and links (`DESIGN.md`), and test files. The website uses the same ones, so never change what an existing pack, design or link does.
 - `profiles/`: built-in sounds. Each folder is built into the app, and is listed in `CREDITS.md` with its license. `engine/examples/export_switches.rs` writes them for the website.
 

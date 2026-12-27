@@ -5,7 +5,7 @@ use crate::mail::Mail;
 use anyhow::{Context, Result};
 use klybbi_link::Place;
 use std::sync::Arc;
-use tray_icon::menu::{Menu, MenuEvent, MenuItem, PredefinedMenuItem};
+use tray_icon::menu::{CheckMenuItem, Menu, MenuEvent, MenuItem, PredefinedMenuItem};
 use tray_icon::{
     Icon, MouseButton, MouseButtonState, Rect, TrayIcon, TrayIconBuilder, TrayIconEvent,
 };
@@ -15,6 +15,7 @@ use windows::core::w;
 
 const MUTE: &str = "mute";
 const MUTE_FOR_AN_HOUR: &str = "hour";
+const RELEASE_SOUNDS: &str = "release";
 const EXIT: &str = "exit";
 
 /// Dark and light from section 17 of the plan.
@@ -25,18 +26,23 @@ pub struct Tray {
     icon: TrayIcon,
     mute: MenuItem,
     mute_for_an_hour: MenuItem,
+    release_sounds: CheckMenuItem,
     /// What the icon shows now: a dark taskbar, sounding, and the switch.
     shown: Option<(bool, bool, String)>,
 }
 
 impl Tray {
-    pub fn new(news: &Mail<News>) -> Result<Self> {
+    pub fn new(news: &Mail<News>, release_sounds: bool) -> Result<Self> {
         let mute = MenuItem::with_id(MUTE, "Mute", true, None);
         let mute_for_an_hour = MenuItem::with_id(MUTE_FOR_AN_HOUR, "Mute for 1 hour", true, None);
+        let release_sounds =
+            CheckMenuItem::with_id(RELEASE_SOUNDS, "Release sounds", true, release_sounds, None);
         let exit = MenuItem::with_id(EXIT, "Exit", true, None);
         let menu = Menu::with_items(&[
             &mute,
             &mute_for_an_hour,
+            &PredefinedMenuItem::separator(),
+            &release_sounds,
             &PredefinedMenuItem::separator(),
             &exit,
         ])?;
@@ -46,6 +52,7 @@ impl Tray {
             match event.id().as_ref() {
                 MUTE => mail.send(News::Mute),
                 MUTE_FOR_AN_HOUR => mail.send(News::MuteForAnHour),
+                RELEASE_SOUNDS => mail.send(News::ReleaseSounds),
                 EXIT => mail.send(News::Exit),
                 _ => {}
             }
@@ -77,6 +84,7 @@ impl Tray {
             icon,
             mute,
             mute_for_an_hour,
+            release_sounds,
             shown: None,
         })
     }
@@ -101,6 +109,11 @@ impl Tray {
         if let Ok(picture) = picture(dark, sounding) {
             let _ = self.icon.set_icon(Some(picture));
         }
+    }
+
+    /// The check mark in the menu.
+    pub fn show_release_sounds(&self, on: bool) {
+        self.release_sounds.set_checked(on);
     }
 
     pub fn place(&self) -> Option<Place> {

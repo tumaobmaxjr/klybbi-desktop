@@ -135,12 +135,12 @@ impl Corner {
         }
     }
 
-    /// Clicking somewhere else closes the panel, unless it is pinned.
+    /// Clicking somewhere else closes the panel.
     fn close_when_left(&mut self, ctx: &Context) {
         let focused = ctx.input(|input| input.viewport().focused);
         if focused == Some(true) {
             self.had_focus = true;
-        } else if focused == Some(false) && self.had_focus && !self.panel.pinned {
+        } else if focused == Some(false) && self.had_focus {
             exit(0);
         }
     }
@@ -166,7 +166,7 @@ impl App for Corner {
     }
 
     fn ui(&mut self, ui: &mut Ui, _frame: &mut Frame) {
-        if ui.input(|input| input.key_pressed(Key::Escape)) && !self.panel.back() {
+        if ui.input(|input| input.key_pressed(Key::Escape)) {
             exit(0);
         }
         let height = self.panel.ui(ui);

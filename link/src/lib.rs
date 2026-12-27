@@ -9,9 +9,6 @@ use serde::de::DeserializeOwned;
 use serde::{Deserialize, Serialize};
 use std::io::{self, BufRead, Write};
 
-/// The most favorites, because the panel has room for three.
-pub const MOST_FAVORITES: usize = 3;
-
 /// Everything that the panel shows.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct State {
@@ -20,11 +17,8 @@ pub struct State {
     pub muted_for_now: bool,
     /// From 0 to 100.
     pub volume: u8,
-    pub release_sounds: bool,
     /// The `id` of the chosen switch.
     pub switch: String,
-    /// The `id`s of at most three switches.
-    pub favorites: Vec<String>,
     pub switches: Vec<SwitchInfo>,
     /// Klybbi was never opened before, so explain where its icon is.
     pub first_time: bool,
@@ -35,8 +29,6 @@ pub struct SwitchInfo {
     pub id: String,
     pub name: String,
     pub group: Group,
-    /// Such as "Recorded from Holy Panda."
-    pub description: String,
 }
 
 /// Each group has its own color.
@@ -71,10 +63,8 @@ pub enum ToEngine {
     /// Also ends "Mute for 1 hour".
     SetOn(bool),
     SetVolume(u8),
-    SetReleaseSounds(bool),
     /// Choose a switch by its `id`.
     Pick(String),
-    SetFavorites(Vec<String>),
     /// The explanation for new users was read.
     Understood,
 }
@@ -105,7 +95,7 @@ mod tests {
         let sent = [
             ToEngine::SetOn(false),
             ToEngine::Pick("a \"name\"\nwith two lines".into()),
-            ToEngine::SetFavorites(vec!["custard".into(), "é".into()]),
+            ToEngine::Pick("é".into()),
         ];
         let mut line = Vec::new();
         for message in &sent {
