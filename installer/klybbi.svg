@@ -1,6 +1,8 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32">
-  <!-- The key from the icon near the clock. The gray edge keeps it visible on black. -->
-  <rect x="2" y="2" width="28" height="28" rx="7" fill="#65656b"/>
-  <rect x="3" y="3" width="26" height="26" rx="6" fill="#18181a"/>
-  <rect x="7" y="5" width="18" height="17" rx="4" fill="#f4f4f5"/>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
+  <!-- Made by pictures.py. -->
+  <rect width="64" height="64" rx="15" fill="#ddbb7c"/>
+  <g transform="translate(32 48.34) scale(0.76)">
+    <path fill="#18181a" d="M-27 -16A27 27 0 0 1 0 -43H0A27 27 0 0 1 27 -16V-9A9 9 0 0 1 18 0H-18A9 9 0 0 1 -27 -9Z"/>
+    <path fill="#ddbb7c" d="M-12.5 -22.5A3 3 0 0 1 -9.5 -25.5H-9.5A3 3 0 0 1 -6.5 -22.5V-17.5A3 3 0 0 1 -9.5 -14.5H-9.5A3 3 0 0 1 -12.5 -17.5ZM6.5 -22.5A3 3 0 0 1 9.5 -25.5H9.5A3 3 0 0 1 12.5 -22.5V-17.5A3 3 0 0 1 9.5 -14.5H9.5A3 3 0 0 1 6.5 -17.5Z"/>
+  </g>
 </svg>

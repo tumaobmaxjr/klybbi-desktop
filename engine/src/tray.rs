@@ -20,8 +20,8 @@ const START_WITH_WINDOWS: &str = "startup";
 const EXIT: &str = "exit";
 
 /// Dark and light from section 17 of the plan.
-const DARK: [f32; 3] = [24.0, 24.0, 26.0];
-const LIGHT: [f32; 3] = [242.0, 242.0, 243.0];
+const DARK: [u8; 3] = [0x18, 0x18, 0x1A];
+const LIGHT: [u8; 3] = [0xF2, 0xF2, 0xF3];
 
 pub struct Tray {
     icon: TrayIcon,
@@ -191,38 +191,54 @@ fn taskbar_is_dark() -> bool {
     result.is_ok() && light == 0
 }
 
-/// A keycap from above: a rounded square with a smaller one on it. Paler when muted.
+/// The mascot: left, top, right and bottom, how round it is above and how round it is below.
+/// The numbers are those of `installer/pictures.py`, and 0, 0 is the middle of its bottom.
+const BODY: Shape = [-27.0, -43.0, 27.0, 0.0, 27.0, 9.0];
+/// One eye. The other one mirrors it.
+const EYE: Shape = [6.5, -25.5, 12.5, -14.5, 3.0, 3.0];
+const CLOSED_EYE: Shape = [4.7, -21.5, 14.3, -17.5, 2.0, 2.0];
+/// How wide the icon is in these numbers.
+const WIDTH: f32 = 57.0;
+
+type Shape = [f32; 6];
+
+/// The mascot. Its eyes are holes. When muted, it is paler and its eyes are closed.
 fn draw(size: u32, dark: bool, sounding: bool) -> Vec<u8> {
     /// Each pixel is checked at 8 x 8 places, so the edges look smooth.
     const FINE: u32 = 8;
-    let (key, top) = if dark { (LIGHT, DARK) } else { (DARK, LIGHT) };
-    let strength = if sounding { 255.0 } else { 115.0 };
+    let [red, green, blue] = if dark { LIGHT } else { DARK };
+    let (eye, strength) = if sounding {
+        (EYE, 255)
+    } else {
+        (CLOSED_EYE, 115)
+    };
     let mut pixels = Vec::with_capacity((size * size * 4) as usize);
     for y in 0..size {
         for x in 0..size {
-            let (mut inside, mut on_top) = (0, 0);
-            for place in 0..FINE * FINE {
+            let filled = (0..FINE * FINE).filter(|place| {
+                // From the middle of the icon.
                 let at = |pixel: u32, step: u32| {
-                    (pixel as f32 + (step as f32 + 0.5) / FINE as f32) * 32.0 / size as f32
+                    let part = (pixel as f32 + (step as f32 + 0.5) / FINE as f32) / size as f32;
+                    (part - 0.5) * WIDTH
                 };
-                let (x, y) = (at(x, place % FINE), at(y, place / FINE));
-                if in_rounded(x, y, [2.0, 2.0, 30.0, 30.0], 7.0) {
-                    inside += 1;
-                    on_top += u32::from(in_rounded(x, y, [7.0, 5.0, 25.0, 22.0], 4.0));
-                }
-            }
-            let part = on_top as f32 / inside.max(1) as f32;
-            let color = [0, 1, 2].map(|i| (key[i] + (top[i] - key[i]) * part) as u8);
-            pixels.extend(color);
-            pixels.push((strength * inside as f32 / (FINE * FINE) as f32) as u8);
+                let (x, y) = (at(x, place % FINE), at(y, place / FINE) + BODY[1] / 2.0);
+                is_in(x, y, BODY) && !is_in(x.abs(), y, eye)
+            });
+            let opacity = strength * filled.count() as u32 / (FINE * FINE);
+            pixels.extend([red, green, blue, opacity as u8]);
         }
     }
     pixels
 }
 
-fn in_rounded(x: f32, y: f32, [left, top, right, bottom]: [f32; 4], radius: f32) -> bool {
-    let away = |value: f32, low: f32, high: f32| (low + radius - value).max(value - high + radius);
-    let (dx, dy) = (away(x, left, right).max(0.0), away(y, top, bottom).max(0.0));
+fn is_in(x: f32, y: f32, [left, top, right, bottom, above, below]: Shape) -> bool {
+    // How far it is outside the middles of the round corners.
+    let (radius, dy) = if y < top + above {
+        (above, top + above - y)
+    } else {
+        (below, (y - bottom + below).max(0.0))
+    };
+    let dx = (left + radius - x).max(x - right + radius).max(0.0);
     let inside = x >= left && x <= right && y >= top && y <= bottom;
     inside && dx * dx + dy * dy <= radius * radius
 }
@@ -240,6 +256,31 @@ mod tests {
             assert_eq!(opacity(0, 0), 0);
             assert_eq!(opacity(size / 2, size / 2), 255);
         }
+    }
+
+    #[test]
+    fn the_sides_of_the_mascot_are_smooth() {
+        let pixels = draw(64, true, true);
+        // From the top down to where the lower corners start.
+        let rows = pixels.chunks(64 * 4).skip(8).take(38);
+        let starts = rows.map(|row| row.chunks(4).position(|pixel| pixel[3] > 127));
+        let starts: Vec<_> = starts.map(Option::unwrap).collect();
+        assert!(
+            starts.is_sorted_by(|above, below| above >= below),
+            "{starts:?}"
+        );
+    }
+
+    #[test]
+    fn it_closes_its_eyes_when_muted() {
+        // The number of pixels above each other that show the taskbar through an eye.
+        let height = |sounding| {
+            let pixels = draw(32, true, sounding);
+            let opacity = |y: usize| pixels[(y * 32 + 21) * 4 + 3];
+            let body = opacity(26);
+            (10..26).filter(|y| opacity(*y) < body / 2).count()
+        };
+        assert_eq!((height(true), height(false)), (6, 2));
     }
 
     #[test]

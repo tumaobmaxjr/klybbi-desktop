@@ -3,7 +3,7 @@
 //! key.
 
 use crate::theme::{Colors, EDGE, SMALL, TEXT, medium, regular};
-use crate::widgets::{Look, colors, field, key, paragraph, row, slider, switch_row, text};
+use crate::widgets::{Look, colors, field, key, mascot, paragraph, row, slider, switch_row, text};
 use eframe::egui::{
     Align2, Color32, Event, Frame, Key, Margin, MouseWheelUnit, Rect, Ui, ViewportCommand, pos2,
     vec2,
@@ -90,7 +90,11 @@ impl Panel {
     fn header(&mut self, ui: &mut Ui) {
         let colors = colors(ui);
         let place = row(ui, HEADER);
-        let name = place.with_min_x(place.left() + INSIDE);
+        // In line with the drawn switches and their names.
+        let middle = pos2(place.left() + 19.0, place.center().y);
+        let blob = Rect::from_center_size(middle, vec2(24.0, 19.0));
+        mascot(ui, blob, self.state.licensed && !self.sounding());
+        let name = place.with_min_x(place.left() + 38.0);
         text(
             ui,
             name,
