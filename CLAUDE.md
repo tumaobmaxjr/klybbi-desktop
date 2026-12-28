@@ -78,6 +78,7 @@ Section 17 of `PLAN.md` decides how the panel looks. The ready-made skill `front
 - Commit messages start with `feat:`, `fix:`, `chore:` or `docs:`.
 - Never merge into `main`, tag or publish a release without asking first.
 - Never commit passwords, keys, `.env` files or long raw recordings.
+- This repo is public, with its pull requests and whole history. Never put personal, bank or website visitor details in it.
 
 ## Sounds
 

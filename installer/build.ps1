@@ -32,6 +32,7 @@ try {
     }
     New-Item -ItemType Directory "$files\licenses" | Out-Null
     foreach ($program in $programs) { Copy-Item "$target\release\$program" $files }
+    Copy-Item LICENSE "$files\licenses\Klybbi-GPL-3.0.txt"
     Copy-Item CREDITS.md "$files\licenses"
     Copy-Item panel\fonts\OFL.txt "$files\licenses\Figtree-OFL.txt"
     Copy-Item profiles\custard\LICENSE-kbsim.md "$files\licenses\kbsim-MIT.md"

@@ -4,6 +4,7 @@ description = "Sound mixing and key tracking. No Windows code, so it can be test
 version.workspace = true
 edition.workspace = true
 rust-version.workspace = true
+license.workspace = true
 publish.workspace = true
 
 [lints]

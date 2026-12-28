@@ -4,6 +4,7 @@ description = "The part that is always running: listens to keys and plays sound.
 version.workspace = true
 edition.workspace = true
 rust-version.workspace = true
+license.workspace = true
 publish.workspace = true
 
 [lints]
