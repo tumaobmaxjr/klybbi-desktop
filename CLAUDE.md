@@ -18,11 +18,9 @@ Speed comes first: a key press must sound instant. Measure the delay before and 
   - `setup.rs`: answers the installer, for example when Klybbi is uninstalled. `startup.rs`: starting with Windows.
   - `tray.rs`: the icon near the clock. `link.rs`: starts the panel and talks to it. `config.rs`: saved settings.
   - `examples/measure_delay.rs`: measures the delay. Start the engine first.
-- `license/`: license keys. The engine checks them without internet, and makes no sound without one. Never change `PUBLIC` or what an old key means: people paid for their keys. After a refund, add the number of the key to `REFUNDED`.
-- `keymaker/`: makes license keys, only for the person who sells Klybbi. Never part of the installer. It works in the folder `Klybbi Keys` in their own folder. Never open, show or copy `secret.key` in it.
 - `link/`: the messages between engine and panel.
-- `panel/`: the corner panel, its own program that closes completely. The engine starts it, so build both. The only part that may go online, and only to check for updates.
-  - `theme.rs`: colors, font and sizes. `widgets.rs`: buttons that look like keys, and the drawn switch. `panel.rs`: what is on the panel. Keep it as small as a menu. `window.rs`: where it opens.
+- `panel/`: the corner panel, its own program that closes completely. The engine starts it, so build both. The only part that may go online, and only for updates.
+  - `theme.rs`: colors, font and sizes. `widgets.rs`: buttons that look like keys, and the drawn switch. `panel.rs`: what is on the panel. Keep it as small as a menu. `window.rs`: where it opens. `updates.rs`: the only internet code. The engine runs it once a day with `--look`, without a window.
 - `installer/`: `build.ps1` makes the installer with Velopack. `test.ps1` tries it, only on a PC without Klybbi, such as GitHub's. `pictures.py` draws the logo `klybbi.svg`, the icon `klybbi.ico` and `splash.gif`, which people see while it installs. Only give people programs that `build.ps1` made: others don't start on every PC, and have the builder's user name in them.
 - `profile-spec/`: the sound pack format (`FORMAT.md`), designed sounds and links (`DESIGN.md`), and test files. The website uses the same ones, so never change what an existing pack, design or link does.
 - `profiles/`: built-in sounds. Each folder is built into the app, and is listed in `CREDITS.md` with its license. `engine/examples/export_switches.rs` writes them for the website.
@@ -79,7 +77,7 @@ Section 17 of `PLAN.md` decides how the panel looks. The ready-made skill `front
 - Releases go from `develop` to `main` with a normal merge commit, then a tag such as `v1.0.0`.
 - Commit messages start with `feat:`, `fix:`, `chore:` or `docs:`.
 - Never merge into `main`, tag or publish a release without asking first.
-- Never commit passwords, keys, license keys that work, `.env` files or long raw recordings.
+- Never commit passwords, keys, `.env` files or long raw recordings.
 
 ## Sounds
 

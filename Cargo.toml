@@ -1,6 +1,6 @@
 [workspace]
 resolver = "3"
-members = ["core", "design-wasm", "engine", "keymaker", "license", "link", "panel"]
+members = ["core", "design-wasm", "engine", "link", "panel"]
 
 [workspace.package]
 version = "0.1.0"
@@ -19,9 +19,7 @@ lto = "thin"
 codegen-units = 1
 strip = true
 
-# Making sounds and checking license keys is a lot of math, which is very slow in tests
-# without this.
+# Making sounds is a lot of math, which is very slow in tests without this.
 [profile.dev.package]
-curve25519-dalek.opt-level = 3
 klybbi-core.opt-level = 1
 libm.opt-level = 3

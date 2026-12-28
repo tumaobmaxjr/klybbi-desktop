@@ -59,11 +59,14 @@ fn run() -> Result<()> {
     }
 
     let mut measure = false;
+    let mut updated = false;
     // The name of a built-in switch, or a sound pack zip.
     let mut switch = None;
     for argument in std::env::args().skip(1) {
         if argument == "--measure" {
             measure = true;
+        } else if argument == "--open" {
+            updated = true;
         } else {
             switch = Some(argument);
         }
@@ -104,7 +107,7 @@ fn run() -> Result<()> {
     let saver = Saver::start(folder)?;
     let mail = Mail::new(window);
     let mut app = App::new(window, mail, settings, saver, profile, reports)?;
-    app.open_panel_if_needed();
+    app.open_panel_if_needed(updated);
     input::listen(window, app)?;
     input::run_messages()
 }

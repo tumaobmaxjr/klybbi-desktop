@@ -6,6 +6,7 @@
 
 mod panel;
 mod theme;
+mod updates;
 mod widgets;
 mod window;
 
@@ -15,16 +16,33 @@ use eframe::egui::{
 };
 use eframe::{App, CreationContext, Frame, NativeOptions, Renderer};
 use klybbi_link::{Place, ToPanel, receive, send};
-use panel::Panel;
+use panel::{Panel, Update};
 use std::io::{BufReader, stdin, stdout};
-use std::process::exit;
+use std::process::{ExitCode, exit};
 use std::sync::mpsc::{Receiver, channel};
 use theme::{Colors, WIDTH};
+use updates::Step;
 use window::Window;
 use windows::Win32::UI::WindowsAndMessaging::{MB_ICONINFORMATION, MB_OK, MessageBoxW};
 use windows::core::{HSTRING, w};
 
-fn main() {
+fn main() -> ExitCode {
+    let result = match std::env::args().nth(1).as_deref() {
+        Some(updates::LOOK) => updates::look(),
+        Some(updates::UPDATE) => updates::update(),
+        _ => {
+            show();
+            Ok(())
+        }
+    };
+    if let Err(error) = result {
+        eprintln!("{error:#}");
+        return ExitCode::FAILURE;
+    }
+    ExitCode::SUCCESS
+}
+
+fn show() {
     let mut line = BufReader::new(stdin());
     let Ok(Some(ToPanel::Open { icon, state })) = receive(&mut line) else {
         tell("Start Klybbi, then click its icon beside the clock.");
@@ -98,6 +116,8 @@ fn height_of(panel: &mut Panel) -> f32 {
 struct Corner {
     panel: Panel,
     news: Receiver<ToPanel>,
+    /// An update that is busy.
+    update: Option<Receiver<Step>>,
     window: Option<Window>,
     icon: Option<Place>,
     /// The height and scale that the window has now.
@@ -126,6 +146,7 @@ impl Corner {
         Self {
             panel,
             news,
+            update: None,
             window,
             icon,
             placed: (height, scale),
@@ -145,6 +166,19 @@ impl Corner {
         }
     }
 
+    fn follow_update(&mut self, ctx: &Context) {
+        if self.panel.update == Update::Asked {
+            self.panel.update = Update::Downloading(0);
+            self.update = Some(updates::start(ctx));
+        }
+        while let Some(Ok(step)) = self.update.as_ref().map(Receiver::try_recv) {
+            self.panel.update = match step {
+                Step::Downloaded(percent) => Update::Downloading(percent),
+                Step::Failed => Update::Failed,
+            };
+        }
+    }
+
     fn follow_theme(&mut self, ctx: &Context) {
         let theme = ctx.theme();
         if self.theme.replace(theme) != Some(theme)
@@ -161,6 +195,7 @@ impl App for Corner {
         while let Ok(ToPanel::Open { state, .. } | ToPanel::Changed(state)) = self.news.try_recv() {
             self.panel.state = state;
         }
+        self.follow_update(ctx);
         self.follow_theme(ctx);
         self.close_when_left(ctx);
     }
