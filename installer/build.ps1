@@ -37,6 +37,7 @@ try {
     Copy-Item panel\fonts\OFL.txt "$files\licenses\Figtree-OFL.txt"
     Copy-Item profiles\custard\LICENSE-kbsim.md "$files\licenses\kbsim-MIT.md"
     Copy-Item profiles\plum\LICENSE-mechvibes.txt "$files\licenses\Mechvibes-CC-BY-4.0.txt"
+    & "$PSScriptRoot\licenses.ps1" -Out "$files\licenses\Libraries.txt"
 
     foreach ($program in $programs) {
         $bytes = [IO.File]::ReadAllBytes("$files\$program")
