@@ -1067,7 +1067,7 @@ Minimalist: white or black, light gray boxes, and one color that comes from the 
 - Each of the 5 sound groups has one color, and switches in a group share it.
 - Only one color shows at a time: on the chosen switch, pressed keys and the on/off button.
 - The group colors are for drawings, never for text, because some are too light to read.
-- People who make their own sound can pick its color.
+- People who make their own sound can pick any color for it: one of the five, any other, or by typing its code, such as `#6450D6` (December 28, 2026). It is saved as they picked it. Where it would be hard to see, it is drawn a little darker in light mode, or lighter in dark mode.
 - Always show the switch name too, so nobody has to rely on color.
 - **Buttons** are fully round, without a line around them. The main one is black in light mode and white in dark mode.
 - **Boxes** have round corners and no line: 28 on the website, 16 in the panel.
