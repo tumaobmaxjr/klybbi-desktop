@@ -1133,7 +1133,7 @@ An optional button for people who want to say thanks.
 | Need | Choice | Cost |
 |---|---|---|
 | Website | Vercel's free Hobby plan | $0 |
-| Web address | klybbi.vercel.app | $0. klybbi.com is a small yearly cost. |
+| Web address | klybbi-web.vercel.app | $0. klybbi.com is a small yearly cost. |
 | Download | GitHub Releases, in `klybbi-desktop` | $0 |
 | Installer and updates | Velopack | $0 |
 | Signing certificate | None for now | $0 |
