@@ -740,7 +740,7 @@ Read each one's `SKILL.md` and scripts before installing. The ones for milestone
 - [ ] The 24 cute switch names (section 4)
 - [x] Where to get it: **our own website, without the Microsoft Store**
 - [x] Signing certificate: **not now**, because there is no budget
-- [ ] Website host: Cloudflare's or Vercel's free plan. Both fit a free app.
+- [x] Website host: **Vercel's free plan** (decided December 28, 2026)
 - [x] Support: **an optional button on the website and in the About window** (section 18)
 - [ ] Open source or private code (section 18)
 - [ ] Buy klybbi.com, or start with the free klybbi.vercel.app
