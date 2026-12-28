@@ -137,6 +137,10 @@ impl Corner {
         news: Receiver<ToPanel>,
     ) -> Self {
         theme::install(&creation.egui_ctx);
+        if !window::animations() {
+            let ctx = &creation.egui_ctx;
+            ctx.all_styles_mut(|style| style.animation_time = 0.0);
+        }
         let window = Window::of(creation);
         let scale = creation.egui_ctx.pixels_per_point();
         if let Some(window) = window {

@@ -12,10 +12,14 @@ pub const EDGE: f32 = 8.0;
 pub const TEXT: f32 = 14.0;
 pub const SMALL: f32 = 12.0;
 
+/// The same colors as the website's `app.css`.
 #[derive(Debug)]
 pub struct Colors {
     pub background: Color32,
-    pub key: Color32,
+    /// A large quiet box.
+    pub tile: Color32,
+    /// Something that lies on a box, such as the chosen switch.
+    pub raised: Color32,
     pub text: Color32,
     pub quiet: Color32,
     pub line: Color32,
@@ -26,28 +30,33 @@ pub struct Colors {
 }
 
 const LIGHT: Colors = Colors {
-    background: Color32::from_rgb(0xF4, 0xF4, 0xF5),
-    key: Color32::from_rgb(0xFF, 0xFF, 0xFF),
-    text: Color32::from_rgb(0x18, 0x18, 0x1A),
-    quiet: Color32::from_rgb(0x65, 0x65, 0x6B),
-    line: Color32::from_rgb(0xE3, 0xE3, 0xE6),
-    creamy: Color32::from_rgb(0x8C, 0x6A, 0x2E),
-    thocky: Color32::from_rgb(0x6E, 0x6A, 0x9E),
-    clacky: Color32::from_rgb(0xB8, 0x50, 0x5A),
-    clicky: Color32::from_rgb(0x3A, 0x76, 0xA6),
+    background: Color32::from_rgb(0xFF, 0xFF, 0xFF),
+    tile: Color32::from_rgb(0xF5, 0xF5, 0xF7),
+    raised: Color32::from_rgb(0xFF, 0xFF, 0xFF),
+    text: Color32::from_rgb(0x1D, 0x1D, 0x1F),
+    quiet: Color32::from_rgb(0x6E, 0x6E, 0x73),
+    line: Color32::from_rgb(0xD2, 0xD2, 0xD7),
+    creamy: Color32::from_rgb(0xB2, 0x79, 0x00),
+    thocky: Color32::from_rgb(0x64, 0x50, 0xD6),
+    clacky: Color32::from_rgb(0xCC, 0x3D, 0x47),
+    clicky: Color32::from_rgb(0x0B, 0x6B, 0xBD),
 };
 
 const DARK: Colors = Colors {
-    background: Color32::from_rgb(0x11, 0x11, 0x12),
-    key: Color32::from_rgb(0x1B, 0x1B, 0x1D),
-    text: Color32::from_rgb(0xF2, 0xF2, 0xF3),
-    quiet: Color32::from_rgb(0xA0, 0xA0, 0xA7),
-    line: Color32::from_rgb(0x30, 0x30, 0x34),
-    creamy: Color32::from_rgb(0xDD, 0xBB, 0x7C),
-    thocky: Color32::from_rgb(0xA9, 0xA4, 0xDA),
-    clacky: Color32::from_rgb(0xE7, 0x91, 0x99),
-    clicky: Color32::from_rgb(0x86, 0xBC, 0xE6),
+    background: Color32::from_rgb(0x00, 0x00, 0x00),
+    tile: Color32::from_rgb(0x16, 0x16, 0x17),
+    raised: Color32::from_rgb(0x3A, 0x3A, 0x3D),
+    text: Color32::from_rgb(0xF5, 0xF5, 0xF7),
+    quiet: Color32::from_rgb(0xA1, 0xA1, 0xA6),
+    line: Color32::from_rgb(0x42, 0x42, 0x45),
+    creamy: Color32::from_rgb(0xFF, 0xCF, 0x5C),
+    thocky: Color32::from_rgb(0xB9, 0xAB, 0xFF),
+    clacky: Color32::from_rgb(0xFF, 0x9D, 0x95),
+    clicky: Color32::from_rgb(0x8E, 0xCB, 0xFF),
 };
+
+/// Text on a `lit` color.
+pub const ON_LIT: Color32 = LIGHT.text;
 
 impl Colors {
     pub fn of(theme: Theme) -> &'static Self {
@@ -57,6 +66,7 @@ impl Colors {
         }
     }
 
+    /// The color of a sound, for drawings. It is too light for text.
     pub fn group(&self, group: Group) -> Color32 {
         match group {
             Group::Creamy => self.creamy,
@@ -65,6 +75,14 @@ impl Colors {
             Group::Clicky => self.clicky,
             Group::Quiet => self.quiet,
         }
+    }
+}
+
+/// The color of a pressed key, the same in light and dark mode.
+pub fn lit(group: Group) -> Color32 {
+    match group {
+        Group::Quiet => Color32::from_rgb(0xC7, 0xC7, 0xCC),
+        _ => DARK.group(group),
     }
 }
 
@@ -132,23 +150,39 @@ mod tests {
         a.max(b) / a.min(b)
     }
 
+    const GROUPS: [Group; 5] = [
+        Group::Creamy,
+        Group::Thocky,
+        Group::Clacky,
+        Group::Clicky,
+        Group::Quiet,
+    ];
+
     #[test]
     fn all_text_can_be_read() {
         for colors in [&LIGHT, &DARK] {
-            for behind in [colors.background, colors.key] {
+            for behind in [colors.background, colors.tile, colors.raised] {
                 assert!(contrast(colors.text, behind) >= 4.5);
+            }
+            // Never on `raised`, where it is too dark in dark mode.
+            for behind in [colors.background, colors.tile] {
                 assert!(contrast(colors.quiet, behind) >= 4.5);
             }
-            // The text on a chosen switch.
-            for group in [
-                Group::Creamy,
-                Group::Thocky,
-                Group::Clacky,
-                Group::Clicky,
-                Group::Quiet,
-            ] {
-                let contrast = contrast(colors.key, colors.group(group));
-                assert!(contrast >= 4.5, "{group:?}: {contrast}");
+        }
+        for group in GROUPS {
+            let contrast = contrast(ON_LIT, lit(group));
+            assert!(contrast >= 4.5, "{group:?}: {contrast}");
+        }
+    }
+
+    #[test]
+    fn all_drawings_can_be_seen() {
+        for colors in [&LIGHT, &DARK] {
+            for behind in [colors.background, colors.tile, colors.raised] {
+                for group in GROUPS {
+                    let contrast = contrast(colors.group(group), behind);
+                    assert!(contrast >= 3.0, "{group:?}: {contrast}");
+                }
             }
         }
     }

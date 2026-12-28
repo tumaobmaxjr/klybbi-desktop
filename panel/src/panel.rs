@@ -1,14 +1,14 @@
 //! The corner panel: on or off, the switches and the volume. It is a small menu, so
 //! everything else is behind the three dots, and in the icon's right-click menu.
 
-use crate::theme::{Colors, EDGE, SMALL, TEXT, medium, regular};
+use crate::theme::{EDGE, ON_LIT, SMALL, TEXT, lit, medium, regular};
 use crate::widgets::{
-    Look, back, colors, dots, key, mascot, paragraph, row, setting, slider, switch_row, text,
+    ICON, Look, NAME, PAD, TILE_ROUND, back, chosen_field, colors, cut_corners, dots, glide,
+    loudspeaker, mascot, paragraph, pill, row, setting, slider, switch_row, text, tile,
 };
 use eframe::egui::style::{ScrollFadeStyle, ScrollStyle};
 use eframe::egui::{
-    Align2, Color32, Event, Frame, Margin, MouseWheelUnit, Rect, ScrollArea, Ui, UiBuilder, pos2,
-    vec2,
+    Align2, Event, Frame, Margin, MouseWheelUnit, Rect, ScrollArea, Ui, UiBuilder, pos2, vec2,
 };
 use klybbi_link::{Group, State, SwitchInfo, ToEngine, Version};
 
@@ -22,8 +22,8 @@ const VOLUME: f32 = 32.0;
 const HEADING: f32 = 24.0;
 /// The most room that the list of switches gets, so the panel stays small. It ends in the
 /// middle of a switch, which shows that there are more.
-const LIST: f32 = 234.0;
-/// Around the line between the switches and the volume.
+const LIST: f32 = 238.0;
+/// Between the parts of the panel.
 const GAP: f32 = 6.0;
 
 /// Where text starts inside a row.
@@ -85,10 +85,8 @@ impl Panel {
             ui.add_space(GAP);
             if self.state.first_time {
                 self.welcome(ui);
-                line(ui);
             }
             self.list(ui);
-            thin_line(ui);
             ui.add_space(GAP);
             self.volume(ui);
             self.offer_update(ui);
@@ -101,12 +99,12 @@ impl Panel {
         self.state.on && !self.state.muted_for_now
     }
 
-    /// Color means sound, so it is gray while Klybbi is quiet.
-    fn color(&self, colors: &Colors) -> Color32 {
+    /// How the chosen switch sounds. Color means sound, so it is gray while Klybbi is quiet.
+    fn group(&self) -> Group {
         let mut switches = self.state.switches.iter();
         match switches.find(|switch| switch.id == self.state.switch) {
-            Some(switch) if self.sounding() => colors.group(switch.group),
-            _ => colors.quiet,
+            Some(switch) if self.sounding() => switch.group,
+            _ => Group::Quiet,
         }
     }
 
@@ -114,10 +112,10 @@ impl Panel {
         let colors = colors(ui);
         let place = row(ui, HEADER);
         // In line with the drawn switches and their names.
-        let middle = pos2(place.left() + 19.0, place.center().y);
+        let middle = pos2(place.left() + PAD + ICON, place.center().y);
         let blob = Rect::from_center_size(middle, vec2(24.0, 19.0));
         mascot(ui, blob, !self.sounding());
-        let name = place.with_min_x(place.left() + 38.0);
+        let name = place.with_min_x(place.left() + PAD + NAME);
         text(
             ui,
             name,
@@ -135,15 +133,15 @@ impl Panel {
         }
         let place = Rect::from_center_size(
             pos2(place.right() - 26.0, place.center().y),
-            vec2(52.0, 26.0),
+            vec2(52.0, 28.0),
         );
         let word = match (self.state.on, self.state.muted_for_now) {
             (true, false) => "On",
             (true, true) => "Muted",
             (false, _) => "Off",
         };
-        let look = Look::Toggle(self.sounding(), self.color(colors));
-        if key(ui, place, "Klybbi sounds", word, &look).clicked() {
+        let look = Look::Toggle(self.sounding(), lit(self.group()), ON_LIT);
+        if pill(ui, place, "Klybbi sounds", word, &look).clicked() {
             self.state.on = !self.sounding();
             self.state.muted_for_now = false;
             self.changes.push(ToEngine::SetOn(self.state.on));
@@ -154,19 +152,19 @@ impl Panel {
         let colors = colors(ui);
         paragraph(ui, INSIDE, WELCOME, colors.text);
         ui.add_space(10.0);
-        let place = row(ui, 30.0).shrink2(vec2(INSIDE, 0.0));
-        if key(ui, place, "Got it", "Got it", &Look::Plain).clicked() {
+        let place = row(ui, 32.0).shrink2(vec2(INSIDE, 0.0));
+        if pill(ui, place, "Got it", "Got it", &Look::Main).clicked() {
             self.state.first_time = false;
             self.changes.push(ToEngine::Understood);
         }
-        ui.add_space(4.0);
+        ui.add_space(10.0);
     }
 
     fn offer_update(&mut self, ui: &mut Ui) {
         let Some(version) = self.state.newer else {
             return;
         };
-        line(ui);
+        ui.add_space(GAP);
         let colors = colors(ui);
         if let Update::Asked | Update::Downloading(_) = self.update {
             let words = match self.update {
@@ -181,8 +179,8 @@ impl Panel {
                 ui.add_space(8.0);
             }
             let word = format!("Update to {version}");
-            let place = row(ui, 30.0).shrink2(vec2(INSIDE, 0.0));
-            if key(ui, place, &word, &word, &Look::Plain).clicked() {
+            let place = row(ui, 32.0).shrink2(vec2(INSIDE, 0.0));
+            if pill(ui, place, &word, &word, &Look::Main).clicked() {
                 self.update = Update::Asked;
             }
         }
@@ -199,7 +197,7 @@ impl Panel {
         ui.add_space(GAP);
 
         let state = &mut self.state;
-        for (name, on, change) in [
+        let switches = [
             (
                 "Release sounds",
                 &mut state.release_sounds,
@@ -215,19 +213,28 @@ impl Panel {
                 &mut state.look_for_updates,
                 ToEngine::SetLookForUpdates,
             ),
-        ] {
-            if setting(ui, SWITCH, name, Some(*on)).clicked() {
+        ];
+        let places = in_tile(ui, switches.len());
+        for ((name, on, change), place) in switches.into_iter().zip(places) {
+            if setting(ui, place, name, Some(*on)).clicked() {
                 *on = !*on;
                 self.changes.push(change(*on));
             }
         }
-        line(ui);
-        if self.sounding() && setting(ui, SWITCH, "Mute for 1 hour", None).clicked() {
-            self.changes.push(ToEngine::MuteForAnHour);
-            self.settings = false;
-        }
-        if setting(ui, SWITCH, "Exit Klybbi", None).clicked() {
-            self.changes.push(ToEngine::Exit);
+        ui.add_space(GAP);
+        let mute = ("Mute for 1 hour", ToEngine::MuteForAnHour);
+        let exit = ("Exit Klybbi", ToEngine::Exit);
+        let actions = if self.sounding() {
+            vec![mute, exit]
+        } else {
+            vec![exit]
+        };
+        let places = in_tile(ui, actions.len());
+        for ((name, change), place) in actions.into_iter().zip(places) {
+            if setting(ui, place, name, None).clicked() {
+                self.settings = change == ToEngine::Exit;
+                self.changes.push(change);
+            }
         }
 
         let bottom = top + self.height - 2.0 * EDGE;
@@ -235,7 +242,7 @@ impl Panel {
         let place = row(ui, HEADING);
         text(
             ui,
-            place.with_min_x(place.left() + 10.0),
+            place.with_min_x(place.left() + PAD + 10.0),
             Align2::LEFT_CENTER,
             &format!("Version {}", Version::this()),
             regular(SMALL),
@@ -250,8 +257,8 @@ impl Panel {
         let starts_group =
             |index: usize| index == 0 || switches[index].group != switches[index - 1].group;
 
-        let mut whole = 0.0;
-        let mut chosen = 0.0;
+        let mut whole = PAD;
+        let mut chosen = whole;
         for (index, switch) in switches.iter().enumerate() {
             whole += if starts_group(index) { HEADING } else { 0.0 };
             if switch.id == self.state.switch {
@@ -259,16 +266,18 @@ impl Panel {
             }
             whole += SWITCH;
         }
-        // Between the last switch and the line below. A switch that is cut off touches it.
-        whole += GAP;
+        whole += PAD;
 
         let place = row(ui, LIST.min(whole));
-        // The scroll bar is in the empty edge of the panel.
-        let with_bar = place.with_max_x(place.right() + EDGE - 1.0);
-        let list = ui.scope_builder(UiBuilder::new().max_rect(with_bar), |ui| {
+        tile(ui, place);
+        ui.scope_builder(UiBuilder::new().max_rect(place), |ui| {
             ui.visuals_mut().clip_rect_margin = 0.0;
             ui.spacing_mut().scroll = SCROLL;
-            let mut area = ScrollArea::vertical().auto_shrink(false);
+            // In the empty edge of the box, away from its round corners.
+            let bar = place.shrink2(vec2(0.0, TILE_ROUND - PAD));
+            let mut area = ScrollArea::vertical()
+                .auto_shrink(false)
+                .scroll_bar_rect(bar);
             let opened = ui.id().with("opened");
             if !ui.data_mut(|data| std::mem::replace(data.get_temp_mut_or(opened, false), true))
                 && chosen + SWITCH > place.height()
@@ -278,27 +287,30 @@ impl Panel {
                 area = area.vertical_scroll_offset((chosen - above).clamp(0.0, most));
             }
             area.show(ui, |ui| {
-                ui.set_max_width(place.width());
+                let top = ui.cursor().top();
+                let field = glide(ui, ui.id().with("chosen"), chosen);
+                let field = Rect::from_min_size(
+                    pos2(place.left(), top + field),
+                    vec2(place.width(), SWITCH),
+                );
+                chosen_field(ui, field.shrink2(vec2(PAD, 0.0)));
+                ui.add_space(PAD);
                 for (index, switch) in switches.iter().enumerate() {
                     if starts_group(index) {
                         heading(ui, group(switch.group));
                     }
                     self.switch(ui, switch);
                 }
-                ui.add_space(GAP);
-            })
+                ui.add_space(PAD);
+            });
         });
-        if list.inner.state.offset.y > 0.5 {
-            let line = place.with_max_y(place.top() + 1.0);
-            let line = line.shrink2(vec2(INSIDE, 0.0));
-            ui.painter().rect_filled(line, 0.0, colors(ui).line);
-        }
+        cut_corners(ui, place);
     }
 
     fn switch(&mut self, ui: &mut Ui, switch: &SwitchInfo) {
         let chosen = switch.id == self.state.switch;
-        let color = self.color(colors(ui));
-        let place = row(ui, SWITCH);
+        let color = colors(ui).group(self.group());
+        let place = row(ui, SWITCH).shrink2(vec2(PAD, 0.0));
         let shown = switch_row(ui, place, &switch.name, &switch.real, chosen, color);
         if shown.gained_focus() {
             ui.scroll_to_rect(place, None);
@@ -310,30 +322,31 @@ impl Panel {
     }
 
     fn volume(&mut self, ui: &mut Ui) {
-        let colors = colors(ui);
         let place = row(ui, VOLUME);
         let here = ui.rect_contains_pointer(place);
-        let place = place.shrink2(vec2(INSIDE, 0.0));
         let before = self.state.volume;
-        let rail = place.with_min_x(place.left() + 58.0);
+        let rail = Rect::from_min_max(
+            pos2(place.left() + PAD + NAME, place.top()),
+            pos2(place.right() - INSIDE, place.bottom()),
+        );
         let slider = slider(ui, rail, "Volume", &mut self.state.volume);
         if here {
             self.volume_by_wheel(ui);
         }
+        let icon = pos2(place.left() + PAD + ICON, place.center().y);
         // How loud it is only matters while changing it.
-        let words = if here || slider.dragged() || slider.has_focus() {
-            format!("{}%", self.state.volume)
+        if here || slider.dragged() || slider.has_focus() {
+            text(
+                ui,
+                Rect::from_center_size(icon, vec2(2.0 * ICON, VOLUME)),
+                Align2::CENTER_CENTER,
+                &format!("{}%", self.state.volume),
+                regular(SMALL),
+                colors(ui).quiet,
+            );
         } else {
-            "Volume".into()
-        };
-        text(
-            ui,
-            place,
-            Align2::LEFT_CENTER,
-            &words,
-            regular(SMALL),
-            colors.quiet,
-        );
+            loudspeaker(ui, icon, !self.sounding());
+        }
         if self.state.volume != before {
             self.changes.push(ToEngine::SetVolume(self.state.volume));
         }
@@ -371,15 +384,15 @@ fn group(group: Group) -> &'static str {
     }
 }
 
-/// Thin, and wider under the pointer. It never covers a switch.
+/// Thin, and wider under the pointer. It never covers the name of a switch.
 const SCROLL: ScrollStyle = ScrollStyle {
     floating: true,
     content_margin: Margin::ZERO,
-    bar_width: 5.0,
+    bar_width: 4.0,
     handle_min_length: 24.0,
     bar_inner_margin: 0.0,
-    bar_outer_margin: 0.0,
-    floating_width: 3.0,
+    bar_outer_margin: 1.0,
+    floating_width: 2.0,
     floating_allocated_width: 0.0,
     foreground_color: true,
     dormant_background_opacity: 0.0,
@@ -398,7 +411,7 @@ fn heading(ui: &mut Ui, words: &str) {
     let place = row(ui, HEADING);
     text(
         ui,
-        place.with_min_x(place.left() + 10.0),
+        place.with_min_x(place.left() + PAD + 10.0),
         Align2::LEFT_CENTER,
         words,
         regular(SMALL),
@@ -406,15 +419,15 @@ fn heading(ui: &mut Ui, words: &str) {
     );
 }
 
-fn line(ui: &mut Ui) {
-    ui.add_space(GAP);
-    thin_line(ui);
-    ui.add_space(GAP);
-}
-
-fn thin_line(ui: &mut Ui) {
-    let place = row(ui, 1.0).shrink2(vec2(INSIDE, 0.0));
-    ui.painter().rect_filled(place, 0.0, colors(ui).line);
+/// A box with this many settings, and the place of each one.
+fn in_tile(ui: &mut Ui, count: usize) -> impl Iterator<Item = Rect> + use<> {
+    let place = row(ui, SWITCH * count as f32 + 2.0 * PAD);
+    tile(ui, place);
+    let inside = place.shrink(PAD);
+    (0..count).map(move |index| {
+        let down = vec2(0.0, SWITCH * index as f32);
+        Rect::from_min_size(inside.min + down, vec2(inside.width(), SWITCH))
+    })
 }
 
 #[cfg(test)]

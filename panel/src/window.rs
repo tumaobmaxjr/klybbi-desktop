@@ -9,7 +9,10 @@ use windows::Win32::Graphics::Dwm::{
 use windows::Win32::Graphics::Gdi::{
     GetMonitorInfoW, MONITOR_DEFAULTTOPRIMARY, MONITORINFO, MonitorFromPoint,
 };
-use windows::Win32::UI::WindowsAndMessaging::{SWP_NOACTIVATE, SWP_NOZORDER, SetWindowPos};
+use windows::Win32::UI::WindowsAndMessaging::{
+    SPI_GETCLIENTAREAANIMATION, SWP_NOACTIVATE, SWP_NOZORDER, SetWindowPos, SystemParametersInfoW,
+};
+use windows::core::BOOL;
 
 /// Between the panel and the edges of the screen.
 const AWAY: f32 = 12.0;
@@ -71,6 +74,21 @@ impl Window {
             .is_ok()
         }
     }
+}
+
+/// "Animation effects" in the settings of Windows.
+pub fn animations() -> bool {
+    let mut on = BOOL::from(true);
+    // SAFETY: Windows writes a `BOOL` for this question. If it can't, `on` stays true.
+    let _ = unsafe {
+        SystemParametersInfoW(
+            SPI_GETCLIENTAREAANIMATION,
+            0,
+            Some((&raw mut on).cast()),
+            Default::default(),
+        )
+    };
+    on.as_bool()
 }
 
 /// The screen with the icon, without its taskbar.
