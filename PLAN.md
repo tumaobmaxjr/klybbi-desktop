@@ -1,8 +1,8 @@
 # Klybbi: Project Plan
 
 **Name:** Klybbi (say "KLIB-ee"). Decided on December 26, 2026. The official trademark check is still to do (section 13).
-**Status:** planning, no code written yet
-**Business model:** free first. Klybbi 1.0 is completely free, with nothing locked and an optional **Support** button. Pro may come later, only with new things (section 18).
+**Status:** building, milestone 6
+**Business model:** free. Everything in Klybbi is free, with nothing locked and an optional **Support** button. There is no Pro version, now or later (section 18).
 **Where to get it:** our own website, not the Microsoft Store. No signing certificate for now, because there is no budget for one (section 18).
 **Platform:** Windows desktop app (Rust) for Windows 11 and Windows 10 22H2, 64-bit, plus a supporting web app in its own repo
 
@@ -97,6 +97,7 @@ klybbi-desktop/
 ├── engine/               # Always running: keys, sound, tray
 │   └── src/
 │       ├── main.rs
+│       ├── app.rs       # Ties keys, sound, settings, tray and panel together
 │       ├── input.rs      # Raw Input, press/release, ignores auto-repeat
 │       ├── audio.rs      # Output stream, limiter, reconnects on device change
 │       ├── tray.rs       # Tray icon and right-click menu
@@ -104,6 +105,7 @@ klybbi-desktop/
 │       ├── hotkeys.rs    # Shortcuts that work in every app
 │       ├── link.rs       # Talks to the panel process
 │       └── config.rs     # Saved settings
+├── link/                 # The messages between engine and panel
 ├── panel/                # Opens only when needed, then closes fully
 │   └── src/
 │       ├── main.rs
@@ -114,7 +116,8 @@ klybbi-desktop/
 │       ├── maker.rs      # Sound Maker window
 │       ├── recorder.rs   # Microphone recording and cutting
 │       └── visualizer.rs # Overlay that reacts to typing
-├── profile-spec/         # Official profile format and test zips
+├── design-wasm/          # Sound design as WebAssembly, for the website
+├── profile-spec/         # Official profile format, design links and test files
 ├── legal/                # Copy of Terms and Privacy shipped with the app
 └── profiles/             # Built-in sound packs
 ```
@@ -141,8 +144,8 @@ klybbi-web/
 - Both repos run automated tests on the same test zips.
 - A format change is made in the Windows repo first, then copied to the web repo.
 - The Windows repo builds the WebAssembly version of the sound design code. The web repo uses a fixed version of it.
-- The website's "Download free" button gets the newest installer from `klybbi-releases`, a public GitHub repo that holds only installers and release notes, never code.
-- `klybbi-desktop` is private for now. Making it public is an open decision (section 18). `klybbi-web` stays private, because it holds the support QR code.
+- The website's "Download free" button gets the newest installer from the releases of `klybbi-desktop` on GitHub.
+- `klybbi-desktop` is public and open source (section 18). `klybbi-web` stays private, because it holds the support QR code.
 
 ## 4. Windows app design
 
@@ -180,50 +183,47 @@ Key press -> Raw Input (main thread) -> lock-free queue -> Mixer (audio thread) 
 | **3D sound** | On headphones, each key seems to come from its real place on your desk: left or right, near or far, in front of you and below. |
 | **Tone dial** | One slider from deep "thock" to sharp "clack", using a simple filter in the mixer |
 | **Visualizer** | A small overlay that pulses and ripples as you type. Off by default. |
-| **24 switches** | Grouped by how they sound, with favorites and previews. The corner panel shows your 3 favorites. |
+| **24 switches** | Grouped by how they sound, with previews |
 | **Natural strength** | The first key after a pause sounds a little stronger, and fast typing sounds a little lighter |
 | **Every key is different** | Each key has its own slight tone from its row and place, so typing never sounds like one sound repeated |
 | **Night mode** | Between two times, sounds become softer and deeper instead of silent. Off by default. |
 | **Caps Lock sound** | A slightly different sound when Caps Lock turns on or off. Can be turned off. |
-| **Mascot** | A small character that reacts as you type, used in the panel, visualizer and website. The look is not decided (section 13). |
+| **Mascot** | A small character that reacts as you type, used in the panel, visualizer and website. Section 17 says how it looks. |
 
 **Visualizer privacy rule:** it never shows letters or which key was pressed, because it could reveal a password during a call or stream.
 
 Keeby is the inspiration for this feel. The look, sounds, text and code must all be our own.
 
-### Corner panel: the main way to customize
+### Corner panel: a small menu
 
-Clicking the Klybbi icon near the clock opens a small panel just above the taskbar. Changes are heard right away, with no Save button.
+Clicking the Klybbi icon near the clock opens a small panel just above the taskbar, about as big as a menu. Changes are heard right away, with no Save button.
 
 ```text
-+--------------------------------+
-|  Klybbi        [pin]  [ ON  ]  |
-|                                |
-|  [Custard] [Bluebird] [Plum]   |
-|  [ All 24 switches... ]        |
-|  [ + Create your own sound ]   |
-|                                |
-|  Volume   ------o----          |
-|  Tone     thock --o------ clack|
-|                                |
-|  Release sounds       [ ON  ]  |
-|  Space  [Off] [Stereo] [3D]    |
-|  Visualizer           [ OFF ]  |
-|                                |
-|  Play through  [ Headphones v] |
-|  [ Customize keys ] [ Rules ]  |
-+--------------------------------+
-              taskbar    ^  (o)  clock
++--------------------------+
+| Klybbi        ...  ( On )|
+| Creamy                   |
+| (s) Custard   NK Cream   |
+| Thocky                   |
+| (s) Bamboo    Holy Panda |
+|((s) Plum      Topre     )|
+| Clacky                 | |
+| (s) Cocoa     MX Brown | |
+|                          |
+| <))  ---------o----      |
++--------------------------+
+        taskbar    ^  (o)  clock
 ```
 
-- **Left-click** the icon to open or close the panel. **Right-click** for Mute, Mute for 1 hour, Customize keys and Exit.
-- Clicking outside the panel or pressing Esc closes it, unless it is pinned with the pin button.
-- The three buttons are the user's favorites. **All 24 switches** opens a list grouped by sound: Creamy, Thocky, Clacky, Clicky and Quiet, with a preview, a favorite star and **Surprise me**.
+- `(s)` is a small drawn switch. Only the chosen one shows its color.
+- `<))` is a loudspeaker. It is crossed out while Klybbi is quiet, and shows how loud it is while the volume changes.
+- **Only three things are on the panel:** on/off, the switches and the volume. The three dots open a small **settings page** in the same place, with what is also in the right-click menu, because people didn't find that menu (December 28, 2026). A bigger **Settings** window comes with the first thing that needs it: tone, Stereo and 3D, visualizer, play through, rules, customize keys and the Sound Maker.
+- **Left-click** the icon to open or close the panel. **Right-click** for Mute, Mute for 1 hour, Release sounds, Start with Windows, Look for updates and Exit.
+- Clicking outside the panel or pressing Esc closes it.
 - Picking a switch plays a short preview.
-- **3D** shows a small "best with headphones" note. If speakers are in use, Klybbi suggests Stereo but lets the user choose.
-- The mouse wheel changes the volume while the pointer is over the panel.
+- The panel never gets longer with more switches. The list is grouped by sound: Creamy, Thocky, Clacky, Clicky and Quiet. It scrolls, and opens at the chosen switch.
+- The mouse wheel scrolls the list, and changes the volume while the pointer is over the slider.
 - When Klybbi is quiet because of a rule, the panel says why, such as "Muted: microphone in use".
-- "Create your own sound" opens the Sound Maker. While the panel is pinned, sound files and sound packs can also be dropped on it.
+- **3D** shows a small "best with headphones" note. If speakers are in use, Klybbi suggests Stereo but lets the user choose.
 - The panel works with the keyboard alone and with Windows Narrator, and follows the Windows light or dark theme.
 - It opens in the right place with different screen sizes, display scaling and several monitors.
 - **First run:** Windows may hide new icons behind the `^` arrow. Open the panel automatically once and show how to drag the icon beside the clock.
@@ -357,9 +357,9 @@ A designed sound is only a set of slider values, so the whole sound fits inside 
 
 ### Switch library
 
-**24 switches at launch,** all free. Use only recordings whose licenses also allow use in a sold app, so adding Pro later stays possible.
+**24 switches at launch,** all free. Use only recordings whose licenses also allow commercial use, because the Support button can bring in money.
 
-Brand names such as Cherry MX are trademarks, so each switch gets our own cute name. These are drafts.
+Brand names such as Cherry MX are trademarks, so each switch gets our own cute name. The panel shows the real name small next to it, so people know what they hear (December 28, 2026). These are drafts.
 
 | Our name | Recorded from | Source |
 |---|---|---|
@@ -378,7 +378,7 @@ Brand names such as Cherry MX are trademarks, so each switch gets our own cute n
 | **Clacky** | | |
 | Poppy | Cherry MX Red | Mechvibes |
 | Pepper | Cherry MX Black | kbsim |
-| Cocoa | Cherry MX Brown | kbsim |
+| Cocoa | Cherry MX Brown | Mechvibes |
 | Icicle | Cherry MX Clear | Freesound |
 | Ruby | Gateron Red Ink | kbsim |
 | Radish | Gateron Red | Freesound |
@@ -401,8 +401,6 @@ The groups are a first guess. Set them by listening.
 | kbsim by Thomas Lai: 12 switches | MIT, confirmed for the whole repo | Include the license and credit. The license doesn't mention the recordings separately, so ask the author to confirm. | MP3 files: 5 normal key presses, plus one each for space, enter and backspace |
 | Freesound: 7 switches | CC0, taken from another app's list and not yet confirmed | Nothing required, but credit them anyway | Not checked yet |
 
-**If Pro ever comes:** all 24 switches stay free. The CC BY license also doesn't let us put a technical lock on someone else's recordings, so a CC BY sound can never go into Pro. This is our own reading of the license, so ask a lawyer before selling.
-
 **Before using any recording:**
 
 - [ ] Open its original page and confirm the license there. Don't trust another app's list.
@@ -423,7 +421,7 @@ The groups are a first guess. Set them by listening.
 
 ### How 3D sound works
 
-- It uses measurements of how sound reaches each ear from different directions. The SADIE II database from the University of York has these under the Apache 2.0 license, which allows use in a sold app if we include its license and credit.
+- It uses measurements of how sound reaches each ear from different directions. The SADIE II database from the University of York has these under the Apache 2.0 license, which allows this if we include its license and credit.
 - The keyboard is divided into 12 zones: 4 across and 3 deep. Keys in the same zone share one direction, plus their own small left and right shift.
 - The 3D versions are prepared when a switch loads, outside the audio thread. Typing adds no extra delay, and memory stays small.
 - The 3D code lives in `core/`, so the app and the website sound the same.
@@ -435,7 +433,7 @@ The groups are a first guess. Set them by listening.
 | Need | Choice |
 |---|---|
 | Key listening | `windows` crate (Raw Input) |
-| Audio output | `cpal` (WASAPI). If the delay is too long at milestone 2, use Windows' low-latency audio (`IAudioClient3`) directly. |
+| Audio output | Windows' low-latency audio (`IAudioClient3`) directly, in `engine/src/output.rs`. `cpal` was too slow at milestone 2: about 37 ms by its own estimate. Our sound also skips the driver's effects, which added 52 ms on a Realtek laptop. Two extra streams let a key start in the middle of an audio step, even while other sounds play. |
 | Sound pack WAV loading | `hound` |
 | Importing MP3, OGG and FLAC | `symphonia` |
 | Global shortcuts | `global-hotkey` |
@@ -464,13 +462,13 @@ The groups are a first guess. Set them by listening.
 - Connect the web repo to Vercel. The production branch is `main`. `develop` and every other branch get a preview link that visitors don't see.
 - Keep the installer on GitHub Releases, which is free, and link to it from the website.
 - Beside the download button, show a picture of the Windows warning and explain it in two sentences (section 18).
-- Start on Vercel's free Hobby plan, which is only for non-commercial use. A free app with no ads fits that. Donations are probably fine too: people in Vercel's forum quote its rules saying so, but the rules page we read on December 26, 2026 doesn't mention them. Ask Vercel before the Support button goes on the website. Before adding Pro or affiliate links, move to the paid plan or another host.
+- Start on Vercel's free Hobby plan, which is only for non-commercial use. A free app with no ads fits that. Donations are probably fine too: people in Vercel's forum quote its rules saying so, but the rules page we read on December 26, 2026 doesn't mention them. Ask Vercel before the Support button goes on the website. Before adding affiliate links, move to the paid plan or another host.
 - Browsers block sound until the visitor interacts, so start with a "Click to try" button.
 - The first thing on the page is a large keyboard that reacts as you type, with a switch picker and the tone dial beside it. Trying it comes before any marketing text.
 - The Design sliders and **Copy link** from the test demo stay on the site. Anyone can make and share a sound for free, and using it in every app needs Klybbi.
 - The on-screen keys can also be tapped on phones.
 - A shared link opens the same page with that sound ready to play.
-- Add a short FAQ: is it safe, does it work with Bluetooth, does it work in games, is it really free, and how to remove it.
+- Add a short FAQ: is it safe, does it work with Bluetooth, does it work in games, why it is silent in apps that run as administrator, is it really free, and how to remove it.
 - Respect the visitor's reduced-motion setting, and include a mute button.
 - Next to the button, show "Free. No account, no ads." Add the privacy rule and links to Privacy and Terms.
 - Put Privacy and Terms links in the footer of every page.
@@ -478,7 +476,7 @@ The groups are a first guess. Set them by listening.
 
 ## 6. Shared profile format
 
-One zip file that works in both apps. Lock this format before building the web demo.
+One zip file that works in both apps. Locked at milestone 4, before building the web demo.
 
 ```text
 thocky.zip
@@ -490,7 +488,7 @@ thocky.zip
     └── ...
 ```
 
-Draft `profile.toml`:
+The exact rules are in `profile-spec/FORMAT.md` in the Windows repo: every field, key names, limits, error codes, and how the format may change later. Example `profile.toml`:
 
 ```toml
 format_version = 1
@@ -521,7 +519,7 @@ volume_percent = 10
 
 ### Test first: do people want this?
 
-Do this before milestone 0. It is a small test, not the real product.
+**Skipped, decided on December 26, 2026.** We start at milestone 0 instead. The steps below stay only as a record. The Design sliders and **Copy link** on the website are built at milestone 5, and people compare Stereo and 3D at milestone 11.
 
 1. Write a rough version of the sound design code. If the trademark check isn't done yet, use a plain title such as "Design a keyboard sound".
 2. Put it on one simple web page: a keyboard to type on, the Design sliders, a **Stereo / 3D** button and a **Copy link** button. No prices. The browser's built-in 3D sound is good enough for this test.
@@ -564,13 +562,13 @@ These cost nothing and could change the whole plan, so do them first.
 | 12 | Smart mute, rules, output choice, shortcuts, streamer mode | Quiet within 1 second of a call starting, OBS recording doesn't mute it by mistake, browsers don't slow down, and each rule works in 5 common apps |
 | 13 | Mascot and typing visualizer | It adds no sound delay and never shows which key was pressed |
 | 14 | Reliability: every case in the test list below | All quality targets in section 1 are met |
-| 15 | Installer, updates, first-run screen, start with Windows, final Terms and Privacy | Installs, updates and uninstalls cleanly on a PC without Rust, and the privacy checks in section 15 pass |
-| 16 | Private beta with 10-20 people on different PCs, by private download link | No crash reports for one week, the main complaints are fixed, and we know how many people the Windows warning stopped |
+| 15 | Installer, updates, first-run screen, final Terms and Privacy | Installs, updates and uninstalls cleanly on a PC without Rust, and the privacy checks in section 15 pass |
+| 16 | Beta of 1.0 with people who already use the early versions | No crash reports for one week, the main complaints are fixed, and we know how many people the Windows warning stopped |
 | 17 | Launch: website and download go live | A stranger can install it from the website, and an update reaches them |
 
 Milestone 2 is the riskiest. Do not polish sounds before it works.
 
-**After milestone 6,** put a simple installer on 3-5 other people's PCs. Write down every warning Windows and the antivirus show, because it is better to learn this early.
+**After milestone 6: early versions.** Testers are hard to find, so 0.1.0 comes out on GitHub for everyone, and the first people who download it are the testers (December 28, 2026). It says clearly that it is early, and GitHub has a form for problems and one for ideas. Write down every warning Windows and the antivirus show, because it is better to learn this early. `installer/build.ps1` makes that installer. It also makes the files for updates.
 
 ### Suggested: a smaller 1.0
 
@@ -592,6 +590,7 @@ People can still create their own sound in 1.0 with **Design** and with their ow
 4. Quiet background sounds, such as rain
 5. More languages
 6. Blend: mix two switches, such as 70% thocky and 30% clicky
+7. A choice of delay. **Fastest** stays the default, and a safer setting helps PCs that crackle.
 
 ### Version 2
 
@@ -684,17 +683,18 @@ Each repo gets its own `CLAUDE.md` with its check commands and structure. The Wi
 
 ### Ready-made skills and plugins
 
-Read each one's `SKILL.md` and scripts before installing. None have been tested for Klybbi yet.
+Read each one's `SKILL.md` and scripts before installing. The ones for milestone 5 are read and decided. The others haven't been tested for Klybbi yet. Added skills are copies of one exact version, so they never change by themselves. Section 17 wins over anything they say.
 
 | Name | From | Use for | Add at milestone |
 |---|---|---|---|
 | BeautifulRust | Community | Writing and reviewing Rust | 0 |
 | commit-commands | Anthropic | Commits, pull requests and branch cleanup | 0 |
 | audio-guide | Community | Mixing sounds in the audio callback. Check that it suits Rust first. | 1 |
-| svelte | Svelte team | Correct Svelte 5 code | 5 |
-| frontend-design | Anthropic | A website that doesn't look like a template | 5 |
-| webapp-testing | Anthropic | Testing the website in a real browser | 5 |
-| web-design-guidelines | Vercel | Accessibility, speed and usability review | 5 |
+| svelte | Svelte team | Correct Svelte 5 code. Website: only its best-practices skill. Its tools download a package that isn't pinned, so they are left out. | 5 |
+| frontend-design | Anthropic | A website and app panel that don't look like a template. Added to both repos. | 5 |
+| ui-ux-pro-max | Community | Searchable rules for easy-to-use screens, colors and icons. Added to the app without its web-only parts. | 5 |
+| webapp-testing | Anthropic | Testing the website in a real browser. Not added: the website has its own browser tests. | 5 |
+| web-design-guidelines | Vercel | Accessibility, speed and usability review. Added to the website. | 5 |
 
 ## 11. What to learn first
 
@@ -708,12 +708,12 @@ Read each one's `SKILL.md` and scripts before installing. None have been tested 
 
 | Risk | Response |
 |---|---|
-| Admin apps may not pass key presses | Test at milestone 2 and document the limit |
+| Klybbi is silent while an app that runs as administrator is in front | Confirmed at milestone 2 with Notepad. Windows blocks it for every normal app, so say it in the FAQ. The sound comes back in the next normal window. |
 | Windows shows "Windows protected your PC" | Accepted for now. Explain it beside the download button, and look at free signing for open source apps (section 18). |
 | Smart App Control on some Windows 11 PCs blocks the app, with no "Run anyway" button | Say so on the download page, before people try. Count how often it happens in the beta. |
 | Antivirus flags the app | No keyboard hook, scan every release on VirusTotal, and report wrong warnings to Microsoft and the antivirus maker for free |
 | Free rivals such as Mechvibes | Win on Design, share by link, privacy and simplicity, not on feature count |
-| The app earns nothing | Fine at first, because it costs almost nothing to run. Decide on Pro later, with real numbers. |
+| The app earns nothing | Fine at first, because it costs almost nothing to run. |
 | People get upset if something free becomes paid | Promise from day one that everything in 1.0 stays free, and keep it |
 | No time to look after a free app | Keep 1.0 small, fix problems first, and add new things slowly |
 | Sound feels late | Trim silence first, because MP3 sources can start with a little of it. Then reduce the audio buffer, then switch to low-latency audio. |
@@ -724,7 +724,7 @@ Read each one's `SKILL.md` and scripts before installing. None have been tested 
 | The two repos drift apart | Same test zips in both, and `format_version` checked on load |
 | Custom sounds are bad files | Check on import, limit length and size, show a clear message |
 | Unfinished work reaches users | `main` holds only released versions, and only `main` goes live |
-| Too many free rivals, some with 28 to 201 sounds | Do the early demo test first, and stop if people don't clearly prefer ours |
+| Too many free rivals, some with 28 to 201 sounds | The early demo test was skipped, so share the private build around milestone 8 and listen to what people say |
 | A recording's license turns out to be wrong | Check the original page, keep proof in `CREDITS.md`, and be able to remove a switch quickly |
 | Too similar to existing apps | Easier design, better sound, share by link and a simple look. Other apps also have typing pets, so the mascot must be clearly our own. |
 | 3D sound feels strange to some people | Stereo stays the default, and the effect is kept gentle |
@@ -739,16 +739,17 @@ Read each one's `SKILL.md` and scripts before installing. None have been tested 
 
 - [x] App name: **Klybbi**, as long as the trademark check is clear
 - [x] Sounds: **start with free-licensed recordings**, then add our own
-- [x] Free or paid: **free first, with nothing locked.** Pro may come later, only with new things (decided December 26, 2026)
+- [x] Free or paid: **everything is free, and there is no Pro version** (decided December 28, 2026, after one day as a paid app). License keys were built in pull request 13 and removed again.
 - [ ] Smaller 1.0: move Record, the visualizer and small extras to 1.1 (section 7)
 - [ ] The 24 cute switch names (section 4)
 - [x] Where to get it: **our own website, without the Microsoft Store**
 - [x] Signing certificate: **not now**, because there is no budget
-- [x] Website host: **Vercel's free plan** while Klybbi is free
+- [x] Website host: **Vercel's free plan** (decided December 28, 2026)
 - [x] Support: **an optional button on the website and in the About window** (section 18)
-- [ ] Open source or private code (section 18)
+- [x] Open source or private code: **open source, GPL-3.0** (decided December 28, 2026, section 18)
 - [ ] Buy klybbi.com, or start with the free klybbi.vercel.app
-- [ ] Mascot: Keeby already uses a keycap with a smile, so ours must change. Idea: a tiny round blob that sits on a key and gets squished as you type.
+- [x] Mascot: **a simple blob with two eyes that gets squished as you type** (section 17). Not a keycap with a smile, because Keeby has that.
+- [ ] Look for logos that are too similar to the mascot before launch
 - [ ] Contact email for privacy and support questions
 - [ ] Name on the Terms: your own name or a registered business
 
@@ -860,7 +861,7 @@ Quiet in password boxes exists on Mac, in Kachunk.
 | Sound for on-screen keyboards | Mechvibes 3.5.8 | Separate switch |
 | Silent number pad | Hacker News | Every key has a sound |
 | A clear FAQ | Klack review | FAQ on the website |
-| One payment or tips, no subscription | Hacker News, reviews | Free, with an optional Support button. If Pro comes later, it is one payment. |
+| One payment or tips, no subscription | Hacker News, reviews | Free, with an optional Support button |
 
 ### Other sources
 
@@ -918,7 +919,7 @@ This is a plan, not legal advice. A lawyer check is best. If there is no budget 
 | **Smart mute** | Checks which app is in front, whether the microphone is in use, and whether a password box is active. Checked on the PC, never saved or sent. |
 | **Settings** | Stored in `%APPDATA%\Klybbi` and removed when the app is uninstalled |
 | **Your own sounds** | Stored in `Documents\Klybbi Sounds` and kept after uninstalling. If Windows backs up Documents to OneDrive, they are copied there too. Explain how to delete them. |
-| **Internet** | One use only: the panel asks GitHub for the newest version, at most once a day, and this can be turned off. Typing is never part of it. |
+| **Internet** | One use only: the part of Klybbi that never hears keys asks GitHub for the newest version, once a day, and downloads it when the user asks. This can be turned off with **Look for updates**. Typing is never part of it. |
 | **Crash reports** | Never sent automatically. The user can choose to attach a log, and the log never contains keys. |
 | **Website** | Typing in the demo stays in the browser. Vercel, our host, receives visitor details such as IP addresses. |
 | **Shared links** | The sound settings are inside the link itself. The website never receives them. |
@@ -935,13 +936,13 @@ This is a plan, not legal advice. A lawyer check is best. If there is no budget 
 | **Using the app** | Free for personal and work use, on as many of your own PCs as you like |
 | **Your sounds** | Sounds people make belong to them. A copy of a built-in switch keeps its original license. |
 | **Imported sounds** | Only import or share sounds you have the right to use |
-| **Not allowed** | Changing Klybbi to spy on someone's typing, or reselling the app or sounds we recorded ourselves |
+| **The code** | Open source under the GPL-3.0 license, which these terms never limit |
+| **Not allowed** | Using the name, the mascot or the logo for another app |
 | **Games** | Some games may object to background apps. We can't promise it is allowed in every game. |
 | **No guarantee** | Provided as is, with limits on our responsibility as far as the law allows |
 | **Support** | A gift, always optional. It unlocks nothing and buys nothing. |
-| **If Pro comes later** | Everything free in version 1.0 stays free |
 | **Updates** | Free. We can't promise how long we will keep making them. |
-| **Ownership** | The code, name, mascot and our own recordings belong to us. Other built-in sounds belong to the people who recorded them and keep their own licenses, listed in the credits. |
+| **Ownership** | The name, mascot and logo belong to us. Other built-in sounds belong to the people who recorded them and keep their own licenses, listed in the credits. |
 | **Which law applies** | The country where Klybbi is run from |
 | **Changes** | How people are told about new terms |
 
@@ -1017,8 +1018,10 @@ Unfinished work stays on its own branch. `develop` should always start and run, 
 
 | Repo | What happens then |
 |---|---|
-| Windows app | The tag builds the installer. Test it, scan it, then publish it in `klybbi-releases`. |
+| Windows app | Start the **Installer** workflow on GitHub by hand, on the tag. It builds the installer, tries it and keeps the files for 7 days. Scan exactly those files, then publish them as a release with the text in `installer/release-notes.md`. |
 | Website | Merging into `main` updates the live site |
+
+**What an update needs:** the version in `Cargo.toml` is higher than before and has only numbers, such as `1.0.1`. The release on GitHub has these three files from `target\installer`, and is marked as the latest: `Klybbi-Setup.exe`, `packed\Klybbi-1.0.1-full.nupkg` and `packed\releases.win.json`. Klybbi finds them within a day. Turn on two-step login for GitHub, because whoever can publish there can change Klybbi on everyone's PC.
 
 **Betas:** tag `develop`, such as `v1.0.0-beta.1`, and send that installer to the testers by a private link.
 
@@ -1040,43 +1043,52 @@ Unfinished work stays on its own branch. `develop` should always start and run, 
 - Never commit passwords, keys or `.env` files.
 - Keep long raw recordings out of git. Commit only the finished WAV files.
 - Set `develop` as the default branch on GitHub, so pull requests go there. In Vercel, confirm that the production branch is `main`.
-- Protect both branches on GitHub. For a private repo this needs a paid GitHub plan, but a public repo gets it free. Without it, follow the rules above by habit.
+- Both branches of `klybbi-desktop` are protected on GitHub: changes only through a pull request with passing checks, and no force-push or deletion. Set up and tested on December 26, 2026. Do the same for `klybbi-web`.
 
 ## 17. Design
 
-Minimalist: black, white and gray, with one quiet color that comes from the chosen switch. Color always means sound.
+Minimalist: white or black, light gray boxes, and one color that comes from the chosen switch. Color always means sound. The website got this look first, and the app follows it (December 28, 2026).
 
 | Role | Light | Dark |
 |---|---|---|
-| Background | `#F4F4F5` | `#111112` |
-| Panel and keys | `#FFFFFF` | `#1B1B1D` |
-| Text and main button | `#18181A` | `#F2F2F3` |
-| Quiet text | `#65656B` | `#A0A0A7` |
-| Thin lines | `#E3E3E6` | `#303034` |
-| Creamy group, warm sand | `#8C6A2E` | `#DDBB7C` |
-| Thocky group, soft violet | `#6E6A9E` | `#A9A4DA` |
-| Clicky group, dusty blue | `#3A76A6` | `#86BCE6` |
-| Clacky group, muted red | `#B8505A` | `#E79199` |
-| Quiet and special group, gray | `#65656B` | `#A0A0A7` |
+| Background | `#FFFFFF` | `#000000` |
+| Box | `#F5F5F7` | `#161617` |
+| On a box: a key, the chosen switch | `#FFFFFF` | `#3A3A3D` |
+| Text and main button | `#1D1D1F` | `#F5F5F7` |
+| Quiet text and icons | `#6E6E73` | `#A1A1A6` |
+| Lines, empty part of a slider | `#D2D2D7` | `#424245` |
+| Creamy group, yellow | `#B27900` | `#FFCF5C` |
+| Thocky group, violet | `#6450D6` | `#B9ABFF` |
+| Clicky group, blue | `#0B6BBD` | `#8ECBFF` |
+| Clacky group, red | `#CC3D47` | `#FF9D95` |
+| Quiet and special group, gray | `#6E6E73` | `#A1A1A6` |
 
+- **Lit:** a pressed key and the on/off button have the group's dark mode color in both modes, with `#1D1D1F` letters. Gray is `#C7C7CC` there.
 - Each of the 5 sound groups has one color, and switches in a group share it.
 - Only one color shows at a time: on the chosen switch, pressed keys and the on/off button.
-- People who make their own sound can pick its color.
+- The group colors are for drawings, never for text, because some are too light to read.
+- People who make their own sound can pick any color for it: one of the five, any other, or by typing its code, such as `#6450D6` (December 28, 2026). It is saved as they picked it. Where it would be hard to see, it is drawn a little darker in light mode, or lighter in dark mode.
 - Always show the switch name too, so nobody has to rely on color.
-- No gradients, shadows or decoration. Leave plenty of empty space.
-- One font, two weights: regular and medium.
-- Text contrast is at least 4.5:1.
+- **Buttons** are fully round, without a line around them. The main one is black in light mode and white in dark mode.
+- **Boxes** have round corners and no line: 28 on the website, 16 in the panel.
+- **The chosen switch** lies on a raised field that slides to the next one. The other names are quiet.
+- **Sliders** are a thin line with a round white handle. The volume is gray, because it is not about how a sound is.
+- The only shadows are small ones, under the chosen switch and the handle of a slider, and under the website's keyboard. No other decoration. Leave plenty of empty space.
+- Nothing slides or bounces for people who turned off animations.
+- One font. The app uses regular and medium, and the website also has semibold titles.
+- Text contrast is at least 4.5:1, and drawings have at least 3:1. Quiet text never lies on a raised field in dark mode.
 - The app and website share these colors and follow the person's light or dark setting.
-- The mascot is black in light mode and white in dark mode. Its shape is not decided (section 13).
+- The mascot is one flat shape with two eyes: black in light mode, white in dark mode. No mouth, key or shading. It gets squished when a key is pressed, and is gray with closed eyes while muted.
+- The logo and the app icon are the black mascot on a sand square with round corners (`installer/klybbi.svg`). The icon beside the clock is only the mascot.
 
-## 18. Free first, Pro later
+## 18. Free for everyone
 
-**Decided on December 26, 2026:** Klybbi 1.0 is completely free. No trial, no account, no ads and nothing locked. Pro may come later, only if many people use the app.
+**Decided on December 28, 2026:** Klybbi is completely free. No trial, no account, no ads and nothing locked. There is no Pro version, and what we would have put in it is free too.
 
 ### Our promises
 
 - Everything in version 1.0 is free and stays free.
-- If Pro comes, it only has **new** things.
+- New things that we build later are free too.
 - Never: ads, selling user data, or subscriptions.
 
 ### Support Klybbi
@@ -1085,14 +1097,14 @@ An optional button for people who want to say thanks.
 
 | Way | Fee | Good for | Catch |
 |---|---|---|---|
-| **MariBank QR code** (Philippines) | None that we know of for us. The sender's app may charge them. Check with a real test. | People with GCash, Maya or a Philippine bank app | People who scan it see your account details, such as your name |
+| **Bank QR code** (Philippines) | None that we know of for us. The sender's app may charge them. Check with a real test. | People with GCash, Maya or a Philippine bank app | People who scan it see your account details, such as your name |
 | **Ko-fi** (other countries) | 0% on one-time tips, if we turn off Ko-fi's extra features. PayPal takes its own fee. | Anyone in the world | Needs a PayPal account. No GCash. |
-| **GitHub Sponsors** (later) | 0% from personal accounts | Developers | Only if the code is open source |
+| **GitHub Sponsors** (later) | 0% from personal accounts | Developers | None that we know of |
 
-**The MariBank QR code**
+**The bank QR code**
 
-- Since July 2026, a personal code is called **InstaPay QR**. **QR Ph** is now for businesses. For gifts, use the personal one. If we ever sell Pro, we need a business way to be paid.
-- Ask MariBank if a personal code can be shown on a public website for gifts.
+- Since July 2026, a personal code is called **InstaPay QR**. **QR Ph** is now for businesses. For gifts, use the personal one.
+- Ask the bank if a personal code can be shown on a public website for gifts.
 - Use a code **without a fixed amount**, so people choose how much to give.
 - People can only send money with it, not take money out. Still, keep only a small balance in that account.
 - Add a **Save QR** button, because someone on a phone can't scan their own screen. They save the picture and open it in GCash or their bank app.
@@ -1121,7 +1133,7 @@ An optional button for people who want to say thanks.
 |---|---|---|
 | Website | Vercel's free Hobby plan | $0 |
 | Web address | klybbi.vercel.app | $0. klybbi.com is a small yearly cost. |
-| Download | GitHub Releases, in `klybbi-releases` | $0 |
+| Download | GitHub Releases, in `klybbi-desktop` | $0 |
 | Installer and updates | Velopack | $0 |
 | Signing certificate | None for now | $0 |
 
@@ -1140,19 +1152,15 @@ Windows doesn't know us yet, so people will see one of these:
 - Updates inside the app should show it less. Test this in the beta.
 - Show the installer's SHA-256 code and VirusTotal result on the download page, so careful people can check it.
 
-### Open source or private code?
+### Open source
 
-**Not decided yet.** Open source means anyone can read the code. SignPath Foundation signs open source Windows apps for free.
+**Decided on December 28, 2026:** the app is open source, under the GPL-3.0 license. Anyone can read, use and change the code. Whoever shares their own version must share its code too.
 
-| | Open source | Private |
-|---|---|---|
-| Windows warnings | Can apply for free signing, which should stop the Smart App Control block and reduce the first warning | Stay, until we pay for a certificate |
-| "Is it a keylogger?" | People can check the code themselves | They have to trust us |
-| Copying | Anyone can copy the app under another name. Our name and mascot stay ours. | Harder to copy |
-| Adding Pro later | Harder. SignPath doesn't accept apps that also have a paid license for the same code, so Pro would need to be separate, such as sound packs. | Easier |
-
-- SignPath decides who gets in, and its name shows as the publisher, not ours.
-- Code can go from private to public later. Going back doesn't work, because copies stay out there. So start **private**, and decide before the beta.
+- People can check that Klybbi is no keylogger.
+- [SignPath Foundation](https://signpath.org/) signs open source Windows apps for free, which should stop the Smart App Control block and reduce the first warning. The app must be released first, SignPath decides who gets in, and its name shows as the publisher, not ours.
+- The name, the mascot and the logo stay ours. Someone who shares their own version has to choose others.
+- This can't be taken back, because copies stay out there.
+- Everyone can read this repo, its pull requests and its whole history. Nothing private goes in it.
 
 ### From visitor to user
 
@@ -1182,50 +1190,21 @@ Use only what GitHub already shows us. The app itself reports nothing.
 | Downloads each week | Low: improve the website demo and product page |
 | Emails about the Windows warning | Many: improve the download page, then look at free signing |
 | Problem reports | Fix the most common one first |
-| What people ask for | Write it down. It shows what Pro could be. |
+| What people ask for | Write it down. It shows what to build next. |
 
 Show only real reviews. Never write or buy them.
 
-### When to think about Pro
+### After 1.0
 
-Our own starting point, not a proven rule: about **1,000 downloads a month for 3 months**, and people asking for something worth paying for.
-
-**What Pro could have:** special sound packs recorded by us, and big new tools made after 1.0. Never something that was already free.
-
-**How it could work**
-
-- One payment, no subscription. Draft price: **$4.99, and about ₱149 in the Philippines**.
-- Dodo Payments takes the money, handles sales tax and emails a license key. It accepts individuals with a Philippine ID. Polar is the backup.
-- The key is checked online once. After that Pro works offline, on up to 3 PCs.
-
-| What we keep per sale, before income tax | Dodo Payments | Polar |
-|---|---|---|
-| Fee | 4% + $0.40, plus 1.5% outside the US | 5% + $0.50, plus 1.5% for cards outside the US |
-| From $4.99, with sales tax added on top | about $4.32 | about $4.17 |
-| From ₱149, with the 12% VAT inside the price | about ₱99 | about ₱91 |
-| GCash | Yes, from ₱50 | Not confirmed |
-| Sending money to our bank | $5 each time under $1,000, or $25 for an international dollar transfer | $2 a month, plus 0.25% + $0.25, plus 1% to change currency |
-| Refund | $1 | Not checked |
-| Dispute, when a buyer asks their bank for the money back | $30 | Not checked |
-
-These use about ₱64 to the dollar. Check all of it again before starting, because fees change.
-
-**Before the first sale**
-
-- [ ] Website moved to Vercel's paid plan (about $20 a month) or a free host that allows selling
-- [ ] Terms, Privacy and the first-run screen updated for payments and the license key
-- [ ] Business registered with the BIR, with an accountant's advice
-- [ ] A real payment, license key and refund each tested once, including GCash
+Ideas that are free too: special sound packs recorded by us, and big new tools. Start with what people ask for most.
 
 ### Sources
 
 - [SignPath Foundation](https://signpath.org/) and [its conditions](https://signpath.org/terms)
 - [Vercel Hobby plan](https://vercel.com/docs/plans/hobby) and [a Vercel forum answer about donations](https://community.vercel.com/t/regarding-fair-use/392.md)
 - [Ko-fi fees](https://help.ko-fi.com/hc/en-us/articles/360002506494) and [ways to pay](https://help.ko-fi.com/hc/en-us/articles/115003980093-How-do-I-get-paid)
-- [MariBank transfers](https://www.maribank.ph/product/transfers) and [the July 2026 change to QR Ph and InstaPay QR](https://gulfnews.com/your-money/500k-in-real-time-automatic-bills-easier-cash-ins-3-new-philippine-payment-services-explained-1.500626118)
+- [The July 2026 change to QR Ph and InstaPay QR](https://gulfnews.com/your-money/500k-in-real-time-automatic-bills-easier-cash-ins-3-new-philippine-payment-services-explained-1.500626118)
 - [GitHub Sponsors fees and countries](https://docs.github.com/en/sponsors/getting-started-with-github-sponsors/about-github-sponsors)
 - [Velopack](https://github.com/velopack/velopack)
 - [Microsoft: code signing options](https://learn.microsoft.com/en-us/windows/apps/package-and-deploy/code-signing-options)
 - [Smart App Control, tested](https://www.itechtics.com/smart-app-control/) and [Microsoft Q&A about it](https://learn.microsoft.com/en-in/answers/questions/6024396/windows-smart-app-control-broken)
-- Dodo Payments: [seller countries](https://docs.dodopayments.com/miscellaneous/accepted-countries-and-territories), [fees](https://dodopayments.com/pricing), [payouts](https://docs.dodopayments.com/features/payouts/payout-structure), [GCash](https://docs.dodopayments.com/features/payment-methods/asia-pacific), [price per country](https://docs.dodopayments.com/features/localized-pricing) and [license keys](https://docs.dodopayments.com/api-reference/licenses/activate-license)
-- [Polar fees](https://polar.sh/docs/merchant-of-record/fees)

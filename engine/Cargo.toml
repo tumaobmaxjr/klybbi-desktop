@@ -1,0 +1,55 @@
+[package]
+name = "klybbi-engine"
+description = "The part that is always running: listens to keys and plays sound. Never goes online."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[lints]
+workspace = true
+
+[dependencies]
+anyhow = "1.0.105"
+assert_no_alloc = "1.1.2"
+klybbi-core = { path = "../core" }
+klybbi-link = { path = "../link" }
+rtrb = "0.4.1"
+serde = { version = "1.0.230", features = ["derive"] }
+toml = { version = "1.2.3", default-features = false, features = ["display", "parse", "serde"] }
+tray-icon = { version = "0.29.0", default-features = false }
+# The same version as cpal uses, so only one copy is built.
+windows = { version = "0.62.2", features = [
+    "Win32_Foundation",
+    "Win32_Graphics_Gdi",
+    "Win32_Media_Audio",
+    "Win32_Media_KernelStreaming",
+    "Win32_Media_Multimedia",
+    "Win32_Security",
+    "Win32_System_Com",
+    "Win32_System_Console",
+    "Win32_System_Registry",
+    "Win32_System_Com_StructuredStorage",
+    "Win32_System_LibraryLoader",
+    "Win32_System_Performance",
+    "Win32_System_SystemInformation",
+    "Win32_System_Threading",
+    "Win32_System_Variant",
+    "Win32_UI_HiDpi",
+    "Win32_UI_Input",
+    "Win32_UI_Input_KeyboardAndMouse",
+    "Win32_UI_WindowsAndMessaging",
+] }
+
+[dev-dependencies]
+# Only for the delay measuring tool in examples/.
+cpal = "0.18.2"
+# Only for examples/export_switches.rs.
+serde_json = "1"
+
+[build-dependencies]
+# The program's icon and name in Windows.
+winresource = "0.1.34"
+# Packs each switch in profiles/ into a zip that is built into the app.
+zip = { version = "9.10.1", default-features = false, features = ["deflate-flate2-zlib-rs"] }

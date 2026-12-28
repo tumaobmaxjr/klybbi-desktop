@@ -1,0 +1,47 @@
+# Checked by `cargo deny check`: licenses, known security problems, banned crates.
+
+[graph]
+targets = ["x86_64-pc-windows-msvc", "wasm32-unknown-unknown"]
+
+[advisories]
+yanked = "deny"
+
+[licenses]
+allow = [
+    "MIT",
+    "Apache-2.0",
+    "BSD-1-Clause",
+    "BSD-3-Clause",
+    "BSL-1.0",
+    "ISC",
+    "Unicode-3.0",
+    "Zlib",
+]
+unused-allowed-license = "allow"
+
+[licenses.private]
+ignore = true
+
+[bans]
+multiple-versions = "warn"
+wildcards = "deny"
+allow-wildcard-paths = true
+# The engine hears every key, so it must never contain internet code.
+# The panel needs none of these either. It uses Windows' own internet functions.
+deny = [
+    { crate = "reqwest" },
+    { crate = "ureq" },
+    { crate = "hyper" },
+    { crate = "curl" },
+    { crate = "isahc" },
+    { crate = "attohttpc" },
+    { crate = "tungstenite" },
+    { crate = "rustls" },
+    { crate = "native-tls" },
+    { crate = "tokio" },
+    { crate = "socket2" },
+]
+
+[sources]
+unknown-registry = "deny"
+unknown-git = "deny"

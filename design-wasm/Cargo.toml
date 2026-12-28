@@ -1,0 +1,17 @@
+[package]
+name = "klybbi-design"
+description = "The sound design code as WebAssembly, for the website."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[lib]
+crate-type = ["cdylib"]
+
+[lints]
+workspace = true
+
+[dependencies]
+klybbi-core = { path = "../core", default-features = false }

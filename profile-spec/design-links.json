@@ -1,0 +1,51 @@
+{
+  "about": "What comes after the # in a link. The rules are in DESIGN.md.",
+  "good": [
+    { "why": "a normal link", "link": "v=1&depth=45&click=0&body=25&spring=4&length=45&softness=38&name=My%20sound", "values": [45, 0, 25, 4, 45, 38], "name": "My sound" },
+    { "why": "no name", "link": "v=1&depth=0&click=0&body=0&spring=0&length=0&softness=0", "values": [0, 0, 0, 0, 0, 0], "name": null },
+    { "why": "the largest values", "link": "v=1&depth=100&click=100&body=100&spring=100&length=100&softness=100", "values": [100, 100, 100, 100, 100, 100], "name": null },
+    { "why": "another order", "link": "name=Mixed&softness=6&length=5&spring=4&body=3&click=2&depth=1&v=1", "values": [1, 2, 3, 4, 5, 6], "name": "Mixed" },
+    { "why": "unknown fields are ignored, also twice", "link": "v=1&depth=1&click=2&body=3&spring=4&length=5&softness=6&color=red&color=blue", "values": [1, 2, 3, 4, 5, 6], "name": null },
+    { "why": "+ is a space", "link": "v=1&depth=1&click=2&body=3&spring=4&length=5&softness=6&name=My+sound", "values": [1, 2, 3, 4, 5, 6], "name": "My sound" },
+    { "why": "%2B is a plus", "link": "v=1&depth=1&click=2&body=3&spring=4&length=5&softness=6&name=A%2BB", "values": [1, 2, 3, 4, 5, 6], "name": "A+B" },
+    { "why": "a percent code that isn't one stays as it is", "link": "v=1&depth=1&click=2&body=3&spring=4&length=5&softness=6&name=%ZZ", "values": [1, 2, 3, 4, 5, 6], "name": "%ZZ" },
+    { "why": "bytes that aren't text become U+FFFD", "link": "v=1&depth=1&click=2&body=3&spring=4&length=5&softness=6&name=%FF", "values": [1, 2, 3, 4, 5, 6], "name": "\ufffd" },
+    { "why": "HTML is only text", "link": "v=1&depth=1&click=2&body=3&spring=4&length=5&softness=6&name=%3Cimg%20src%3Dx%20onerror%3Dalert(1)%3E", "values": [1, 2, 3, 4, 5, 6], "name": "<img src=x onerror=alert(1)>" },
+    { "why": "60 characters, each more than one byte", "link": "v=1&depth=1&click=2&body=3&spring=4&length=5&softness=6&name=%F0%9F%8E%B9%F0%9F%8E%B9%F0%9F%8E%B9%F0%9F%8E%B9%F0%9F%8E%B9%F0%9F%8E%B9%F0%9F%8E%B9%F0%9F%8E%B9%F0%9F%8E%B9%F0%9F%8E%B9%F0%9F%8E%B9%F0%9F%8E%B9%F0%9F%8E%B9%F0%9F%8E%B9%F0%9F%8E%B9%F0%9F%8E%B9%F0%9F%8E%B9%F0%9F%8E%B9%F0%9F%8E%B9%F0%9F%8E%B9%F0%9F%8E%B9%F0%9F%8E%B9%F0%9F%8E%B9%F0%9F%8E%B9%F0%9F%8E%B9%F0%9F%8E%B9%F0%9F%8E%B9%F0%9F%8E%B9%F0%9F%8E%B9%F0%9F%8E%B9%F0%9F%8E%B9%F0%9F%8E%B9%F0%9F%8E%B9%F0%9F%8E%B9%F0%9F%8E%B9%F0%9F%8E%B9%F0%9F%8E%B9%F0%9F%8E%B9%F0%9F%8E%B9%F0%9F%8E%B9%F0%9F%8E%B9%F0%9F%8E%B9%F0%9F%8E%B9%F0%9F%8E%B9%F0%9F%8E%B9%F0%9F%8E%B9%F0%9F%8E%B9%F0%9F%8E%B9%F0%9F%8E%B9%F0%9F%8E%B9%F0%9F%8E%B9%F0%9F%8E%B9%F0%9F%8E%B9%F0%9F%8E%B9%F0%9F%8E%B9%F0%9F%8E%B9%F0%9F%8E%B9%F0%9F%8E%B9%F0%9F%8E%B9%F0%9F%8E%B9", "values": [1, 2, 3, 4, 5, 6], "name": "🎹🎹🎹🎹🎹🎹🎹🎹🎹🎹🎹🎹🎹🎹🎹🎹🎹🎹🎹🎹🎹🎹🎹🎹🎹🎹🎹🎹🎹🎹🎹🎹🎹🎹🎹🎹🎹🎹🎹🎹🎹🎹🎹🎹🎹🎹🎹🎹🎹🎹🎹🎹🎹🎹🎹🎹🎹🎹🎹🎹" }
+  ],
+  "newer": [
+    { "why": "the next version", "link": "v=2&depth=45&click=0&body=25&spring=4&length=45&softness=38" },
+    { "why": "other sliders in a newer version", "link": "v=9&weight=500" },
+    { "why": "a very large version", "link": "v=99999999999999999999999&depth=1" }
+  ],
+  "broken": [
+    { "why": "empty", "link": "" },
+    { "why": "no version", "link": "depth=1&click=2&body=3&spring=4&length=5&softness=6" },
+    { "why": "version 0", "link": "v=0&depth=1&click=2&body=3&spring=4&length=5&softness=6" },
+    { "why": "version with an extra zero", "link": "v=01&depth=1&click=2&body=3&spring=4&length=5&softness=6" },
+    { "why": "version twice", "link": "v=1&v=2&depth=1&click=2&body=3&spring=4&length=5&softness=6" },
+    { "why": "a slider is missing", "link": "v=1&depth=1&click=2&body=3&spring=4&length=5" },
+    { "why": "a slider twice", "link": "v=1&depth=1&depth=1&click=2&body=3&spring=4&length=5&softness=6" },
+    { "why": "capital letter in a slider", "link": "v=1&Depth=1&click=2&body=3&spring=4&length=5&softness=6" },
+    { "why": "over 100", "link": "v=1&depth=101&click=2&body=3&spring=4&length=5&softness=6" },
+    { "why": "257 must not become 1", "link": "v=1&depth=257&click=2&body=3&spring=4&length=5&softness=6" },
+    { "why": "below 0", "link": "v=1&depth=-1&click=2&body=3&spring=4&length=5&softness=6" },
+    { "why": "minus zero", "link": "v=1&depth=-0&click=2&body=3&spring=4&length=5&softness=6" },
+    { "why": "a plus sign", "link": "v=1&depth=%2B7&click=2&body=3&spring=4&length=5&softness=6" },
+    { "why": "a space from +", "link": "v=1&depth=+7&click=2&body=3&spring=4&length=5&softness=6" },
+    { "why": "extra zeros", "link": "v=1&depth=007&click=2&body=3&spring=4&length=5&softness=6" },
+    { "why": "a decimal", "link": "v=1&depth=1.0&click=2&body=3&spring=4&length=5&softness=6" },
+    { "why": "1e1", "link": "v=1&depth=1e1&click=2&body=3&spring=4&length=5&softness=6" },
+    { "why": "0x10", "link": "v=1&depth=0x10&click=2&body=3&spring=4&length=5&softness=6" },
+    { "why": "an empty value", "link": "v=1&depth=&click=2&body=3&spring=4&length=5&softness=6" },
+    { "why": "not a number", "link": "v=1&depth=NaN&click=2&body=3&spring=4&length=5&softness=6" },
+    { "why": "digits that aren't 0 to 9", "link": "v=1&depth=%D9%A7&click=2&body=3&spring=4&length=5&softness=6" },
+    { "why": "a broken percent code in a slider", "link": "v=1&depth=%ZZ&click=2&body=3&spring=4&length=5&softness=6" },
+    { "why": "an empty name", "link": "v=1&depth=1&click=2&body=3&spring=4&length=5&softness=6&name=" },
+    { "why": "a name of only spaces", "link": "v=1&depth=1&click=2&body=3&spring=4&length=5&softness=6&name=%20+%20" },
+    { "why": "a name twice", "link": "v=1&depth=1&click=2&body=3&spring=4&length=5&softness=6&name=A&name=B" },
+    { "why": "a new line in the name", "link": "v=1&depth=1&click=2&body=3&spring=4&length=5&softness=6&name=A%0AB" },
+    { "why": "a zero byte in the name", "link": "v=1&depth=1&click=2&body=3&spring=4&length=5&softness=6&name=A%00B" },
+    { "why": "61 characters in the name", "link": "v=1&depth=1&click=2&body=3&spring=4&length=5&softness=6&name=aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa" }
+  ]
+}

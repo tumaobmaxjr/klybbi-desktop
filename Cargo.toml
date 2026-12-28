@@ -1,0 +1,26 @@
+[workspace]
+resolver = "3"
+members = ["core", "design-wasm", "engine", "link", "panel"]
+
+[workspace.package]
+version = "0.1.0"
+edition = "2024"
+rust-version = "1.92"
+license = "GPL-3.0-only"
+publish = false
+
+[workspace.lints.rust]
+unsafe_op_in_unsafe_fn = "deny"
+
+[workspace.lints.clippy]
+undocumented_unsafe_blocks = "deny"
+
+[profile.release]
+lto = "thin"
+codegen-units = 1
+strip = true
+
+# Making sounds is a lot of math, which is very slow in tests without this.
+[profile.dev.package]
+klybbi-core.opt-level = 1
+libm.opt-level = 3

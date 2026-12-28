@@ -1,0 +1,48 @@
+# Builds the installer and tries it on a clean Windows PC. Nothing is published.
+# For a release, start it by hand on the tag. Only then does it keep the files, because
+# everyone with a GitHub account can download them.
+name: Installer
+
+on:
+  pull_request:
+    paths:
+      - .config/**
+      - .github/workflows/installer.yml
+      - installer/**
+      - "**/build.rs"
+      - engine/src/config.rs
+      - engine/src/setup.rs
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: installer-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  installer:
+    runs-on: windows-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+        with:
+          workspaces: ". -> target/installer"
+      - run: installer/build.ps1
+        shell: pwsh
+      - run: installer/test.ps1 -Setup target/installer/Klybbi-Setup.exe
+        shell: pwsh
+      - if: github.event_name == 'workflow_dispatch'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: release
+          path: |
+            target/installer/Klybbi-Setup.exe
+            target/installer/packed/*-full.nupkg
+            target/installer/packed/releases.win.json
+          if-no-files-found: error
+          retention-days: 7
