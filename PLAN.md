@@ -691,6 +691,7 @@ Read each one's `SKILL.md` and scripts before installing. The ones for milestone
 | audio-guide | Community | Mixing sounds in the audio callback. Check that it suits Rust first. | 1 |
 | svelte | Svelte team | Correct Svelte 5 code. Website: only its best-practices skill. Its tools download a package that isn't pinned, so they are left out. | 5 |
 | frontend-design | Anthropic | A website and app panel that don't look like a template. Added to both repos. | 5 |
+| ui-ux-pro-max | Community | Searchable rules for easy-to-use screens, colors and icons. Added to the app without its web-only parts. | 5 |
 | webapp-testing | Anthropic | Testing the website in a real browser. Not added: the website has its own browser tests. | 5 |
 | web-design-guidelines | Vercel | Accessibility, speed and usability review. Added to the website. | 5 |
 
