@@ -2,13 +2,13 @@
 
 **Name:** Klybbi (say "KLIB-ee"). Decided on December 26, 2026. The official trademark check is still to do (section 13).
 **Status:** building, milestone 6
-**Business model:** paid, one payment of about ₱149 with a license key, and no trial. Decided on December 27, 2026 (section 18).
+**Business model:** free. Everything in Klybbi is free, with nothing locked and an optional **Support** button. There is no Pro version, now or later (section 18).
 **Where to get it:** our own website, not the Microsoft Store. No signing certificate for now, because there is no budget for one (section 18).
 **Platform:** Windows desktop app (Rust) for Windows 11 and Windows 10 22H2, 64-bit, plus a supporting web app in its own repo
 
 ## 1. Goal
 
-A Windows background app that plays a realistic mechanical switch sound on every key press, in any program. Users can create their own keyboard sounds. A website lets people try the sounds, then buy the app.
+A Windows background app that plays a realistic mechanical switch sound on every key press, in any program. Users can create their own keyboard sounds. A website lets people try the sounds, then get the app for free.
 
 ### Version 1 is done when
 
@@ -24,7 +24,7 @@ A Windows background app that plays a realistic mechanical switch sound on every
 - [ ] No key presses are saved or sent anywhere
 - [ ] Terms and Privacy pages are live, and everything they promise has been tested
 - [ ] Visitors can try the sounds on the website, then install the app and have it running within a few minutes
-- [ ] One license key turns on everything, without an account, and works without internet
+- [ ] Everything works for free, with no trial, account or locked feature
 - [ ] Many keys at once, or a very loud imported file, never plays louder than the set limit
 
 ### Quality targets
@@ -59,7 +59,8 @@ A web page only hears keys while its own tab is focused. The Windows app is ther
 | Quick controls in the bottom-right corner | Version 1 | Not needed |
 | Volume and mute | Version 1 (corner panel) | Version 1 |
 | Live typing demo | Not needed | Version 1 |
-| Getting it | Free download, a license key turns it on | Price, download and "Message us to buy" |
+| Getting it | Free download with everything included | "Download free" button |
+| Support button, optional | Version 1 (About window) | Version 1 (footer and after downloading) |
 | Terms and Privacy | Version 1 (first run, About) | Version 1 (own pages) |
 | 24 switches in 5 sound groups | Version 1 | Version 1 (3 at first, then all) |
 | Stereo sound by key position | Version 1 | Version 1 |
@@ -143,7 +144,7 @@ klybbi-web/
 - Both repos run automated tests on the same test zips.
 - A format change is made in the Windows repo first, then copied to the web repo.
 - The Windows repo builds the WebAssembly version of the sound design code. The web repo uses a fixed version of it.
-- The website's download button gets the newest installer from `klybbi-releases`, a public GitHub repo that holds only installers and release notes, never code.
+- The website's "Download free" button gets the newest installer from `klybbi-releases`, a public GitHub repo that holds only installers and release notes, never code.
 - `klybbi-desktop` is private for now. Making it public is an open decision (section 18). `klybbi-web` stays private, because it holds the support QR code.
 
 ## 4. Windows app design
@@ -353,7 +354,7 @@ A designed sound is only a set of slider values, so the whole sound fits inside 
 
 ### Switch library
 
-**24 switches at launch.** Use only recordings whose licenses also allow use in a sold app.
+**24 switches at launch,** all free. Use only recordings whose licenses also allow commercial use, because the Support button can bring in money.
 
 Brand names such as Cherry MX are trademarks, so each switch gets our own cute name. These are drafts.
 
@@ -397,8 +398,6 @@ The groups are a first guess. Set them by listening.
 | kbsim by Thomas Lai: 12 switches | MIT, confirmed for the whole repo | Include the license and credit. The license doesn't mention the recordings separately, so ask the author to confirm. | MP3 files: 5 normal key presses, plus one each for space, enter and backspace |
 | Freesound: 7 switches | CC0, taken from another app's list and not yet confirmed | Nothing required, but credit them anyway | Not checked yet |
 
-**No CC BY recordings:** that license doesn't let us put a technical lock on someone else's recordings, and the license key is one. Use only MIT, CC0 and our own recordings. This is our own reading of the license, so ask a lawyer before selling.
-
 **Before using any recording:**
 
 - [ ] Open its original page and confirm the license there. Don't trust another app's list.
@@ -419,7 +418,7 @@ The groups are a first guess. Set them by listening.
 
 ### How 3D sound works
 
-- It uses measurements of how sound reaches each ear from different directions. The SADIE II database from the University of York has these under the Apache 2.0 license, which allows use in a sold app if we include its license and credit.
+- It uses measurements of how sound reaches each ear from different directions. The SADIE II database from the University of York has these under the Apache 2.0 license, which allows this if we include its license and credit.
 - The keyboard is divided into 12 zones: 4 across and 3 deep. Keys in the same zone share one direction, plus their own small left and right shift.
 - The 3D versions are prepared when a switch loads, outside the audio thread. Typing adds no extra delay, and memory stays small.
 - The 3D code lives in `core/`, so the app and the website sound the same.
@@ -460,15 +459,15 @@ The groups are a first guess. Set them by listening.
 - Connect the web repo to Vercel. The production branch is `main`. `develop` and every other branch get a preview link that visitors don't see.
 - Keep the installer on GitHub Releases, which is free, and link to it from the website.
 - Beside the download button, show a picture of the Windows warning and explain it in two sentences (section 18).
-- Vercel's free Hobby plan is only for non-commercial use. Before the price goes on the website, move to the paid plan (about $20 a month) or a free host that allows selling.
+- Start on Vercel's free Hobby plan, which is only for non-commercial use. A free app with no ads fits that. Donations are probably fine too: people in Vercel's forum quote its rules saying so, but the rules page we read on December 26, 2026 doesn't mention them. Ask Vercel before the Support button goes on the website. Before adding affiliate links, move to the paid plan or another host.
 - Browsers block sound until the visitor interacts, so start with a "Click to try" button.
 - The first thing on the page is a large keyboard that reacts as you type, with a switch picker and the tone dial beside it. Trying it comes before any marketing text.
 - The Design sliders and **Copy link** from the test demo stay on the site. Anyone can make and share a sound for free, and using it in every app needs Klybbi.
 - The on-screen keys can also be tapped on phones.
 - A shared link opens the same page with that sound ready to play.
-- Add a short FAQ: is it safe, does it work with Bluetooth, does it work in games, why it is silent in apps that run as administrator, what it costs, how to get a key, and how to remove it.
+- Add a short FAQ: is it safe, does it work with Bluetooth, does it work in games, why it is silent in apps that run as administrator, is it really free, and how to remove it.
 - Respect the visitor's reduced-motion setting, and include a mute button.
-- Next to the button, show the price and "One payment. No account, no ads." Add the privacy rule and links to Privacy and Terms.
+- Next to the button, show "Free. No account, no ads." Add the privacy rule and links to Privacy and Terms.
 - Put Privacy and Terms links in the footer of every page.
 - No analytics, ads or tracking cookies in version 1, so no cookie banner should be needed. Load fonts and sounds from our own site.
 
@@ -710,9 +709,9 @@ Read each one's `SKILL.md` and scripts before installing. The ones for milestone
 | Smart App Control on some Windows 11 PCs blocks the app, with no "Run anyway" button | Say so on the download page, before people try. Count how often it happens in the beta. |
 | Antivirus flags the app | No keyboard hook, scan every release on VirusTotal, and report wrong warnings to Microsoft and the antivirus maker for free |
 | Free rivals such as Mechvibes | Win on Design, share by link, privacy and simplicity, not on feature count |
-| The app earns little | Fine at first, because it costs almost nothing to run. Look again with real numbers. |
-| People share their license key | The key has the buyer's name in it, and the icon's menu shows it. Accept the rest: checking keys online would need a server and send data. |
-| No time to look after the app | Keep 1.0 small, fix problems first, and add new things slowly |
+| The app earns nothing | Fine at first, because it costs almost nothing to run. |
+| People get upset if something free becomes paid | Promise from day one that everything in 1.0 stays free, and keep it |
+| No time to look after a free app | Keep 1.0 small, fix problems first, and add new things slowly |
 | Sound feels late | Trim silence first, because MP3 sources can start with a little of it. Then reduce the audio buffer, then switch to low-latency audio. |
 | Bluetooth audio delay | Can't be fixed in the app, so let the user pick another output and explain why |
 | Game anti-cheat complains | No keyboard hook, never touch the game, and offer to stop listening completely during games. Never promise it is safe for every game. |
@@ -736,15 +735,12 @@ Read each one's `SKILL.md` and scripts before installing. The ones for milestone
 
 - [x] App name: **Klybbi**, as long as the trademark check is clear
 - [x] Sounds: **start with free-licensed recordings**, then add our own
-- [x] Free or paid: **paid, one payment with a license key** (decided December 27, 2026, before that: free first)
-- [x] Price and payments: **about ₱149, no trial, paid by hand at first** (decided December 27, 2026, section 18)
-- [ ] Price for other countries
-- [x] Refunds: **only if Klybbi doesn't work and we can't fix it, within 14 days** (decided December 27, 2026)
+- [x] Free or paid: **everything is free, and there is no Pro version** (decided December 28, 2026, after one day as a paid app). License keys were built in pull request 13 and removed again.
 - [ ] Smaller 1.0: move Record, the visualizer and small extras to 1.1 (section 7)
 - [ ] The 24 cute switch names (section 4)
 - [x] Where to get it: **our own website, without the Microsoft Store**
 - [x] Signing certificate: **not now**, because there is no budget
-- [ ] Website host: Vercel's free plan doesn't allow selling, so choose before the price goes online
+- [ ] Website host: Cloudflare's or Vercel's free plan. Both fit a free app.
 - [x] Support: **an optional button on the website and in the About window** (section 18)
 - [ ] Open source or private code (section 18)
 - [ ] Buy klybbi.com, or start with the free klybbi.vercel.app
@@ -826,7 +822,7 @@ Quiet in password boxes exists on Mac, in Kachunk.
 
 - Many switches, working offline, stereo and quiet in calls are now normal. They won't make Klybbi stand out.
 - Not found in any of these: sharing a designed sound by link, and choosing which keyboards make sound.
-- People do pay for this kind of app, mostly on Mac. On Windows, many free ones exist, so earning money is hard. Klybbi has to be clearly better to sell.
+- People do pay for this kind of app, mostly on Mac. On Windows, many free ones exist, so earning money is hard. That is why we start free.
 
 **Taken from them:** switch groups, favorites, previews, same loudness, natural strength, headphones-only mode, quiet while music plays, and Mechvibes pack import.
 
@@ -855,13 +851,13 @@ Quiet in password boxes exists on Mac, in Kachunk.
 | More switch sounds, the most common wish | 4 of 10 Klack reviews shown, Hacker News | 24 switches plus Design in version 1, more with each update |
 | Proof that it isn't a keylogger | Hacker News | The part that hears keys has no internet code, plus privacy checks and the first-run screen |
 | Quiet in calls | Hacker News, Mechvibes users | Smart mute, on by default |
-| Try it properly before paying | Hacker News | The demo on the website, and a test sound in the app before buying |
+| Try it properly before paying | Hacker News | Everything is free, plus the demo on the website |
 | Own MP3 files and muting single sounds | Mechvibes users | Import, and volume per key |
 | No burst of sounds when a language keyboard corrects a word | Mechvibes 3.5.8 | "Keys sent by software" rule |
 | Sound for on-screen keyboards | Mechvibes 3.5.8 | Separate switch |
 | Silent number pad | Hacker News | Every key has a sound |
 | A clear FAQ | Klack review | FAQ on the website |
-| One payment or tips, no subscription | Hacker News, reviews | One payment |
+| One payment or tips, no subscription | Hacker News, reviews | Free, with an optional Support button |
 
 ### Other sources
 
@@ -906,7 +902,7 @@ This is a plan, not legal advice. A lawyer check is best. If there is no budget 
 >
 > Typing sounds work offline. Klybbi goes online only to check for updates.
 >
-> One license key, no account needed.
+> Everything is free. No account needed.
 >
 > [ Start ]   Privacy · Terms
 
@@ -917,15 +913,14 @@ This is a plan, not legal advice. A lawyer check is best. If there is no budget 
 | **Key presses** | Used at that moment to play a sound. Never saved, logged or sent. |
 | **Microphone** | Used only during Record. Sounds stay on the PC, and the full recording is deleted after cutting. |
 | **Smart mute** | Checks which app is in front, whether the microphone is in use, and whether a password box is active. Checked on the PC, never saved or sent. |
-| **Settings** | Stored in `%APPDATA%\Klybbi`, with the license key, and removed when the app is uninstalled |
-| **License key** | Has the buyer's name in it. Checked on the PC, never sent. We keep a list of sales with the name, amount, payment reference and key. |
+| **Settings** | Stored in `%APPDATA%\Klybbi` and removed when the app is uninstalled |
 | **Your own sounds** | Stored in `Documents\Klybbi Sounds` and kept after uninstalling. If Windows backs up Documents to OneDrive, they are copied there too. Explain how to delete them. |
 | **Internet** | One use only: the part of Klybbi that never hears keys asks GitHub for the newest version, once a day, and downloads it when the user asks. This can be turned off with **Look for updates**. Typing is never part of it. |
 | **Crash reports** | Never sent automatically. The user can choose to attach a log, and the log never contains keys. |
 | **Website** | Typing in the demo stays in the browser. Vercel, our host, receives visitor details such as IP addresses. |
 | **Shared links** | The sound settings are inside the link itself. The website never receives them. |
 | **Downloading** | GitHub sends the installer and updates under its own privacy rules. We only see how many downloads there were. |
-| **Buying** | The buyer writes to us and pays with their own bank or e-wallet. We see their name, the amount and the reference number, never card numbers. |
+| **Support** | The button opens our `/support` page. The person's bank or e-wallet, or Ko-fi and PayPal, handles the payment. We may see a name, an amount, an email and a message, never card numbers. |
 | **Emails to us** | What we keep, why, and for how long |
 | **Rights and contact** | Who runs Klybbi, how to contact us, and how to ask to see or delete personal data |
 | **Changes** | Date of the last update and a list of older versions |
@@ -934,14 +929,14 @@ This is a plan, not legal advice. A lawyer check is best. If there is no budget 
 
 | Topic | What it says |
 |---|---|
-| **Using the app** | One key is for one person, for personal and work use, on their own PCs |
+| **Using the app** | Free for personal and work use, on as many of your own PCs as you like |
 | **Your sounds** | Sounds people make belong to them. A copy of a built-in switch keeps its original license. |
 | **Imported sounds** | Only import or share sounds you have the right to use |
 | **Not allowed** | Changing Klybbi to spy on someone's typing, or reselling the app or sounds we recorded ourselves |
 | **Games** | Some games may object to background apps. We can't promise it is allowed in every game. |
 | **No guarantee** | Provided as is, with limits on our responsibility as far as the law allows |
-| **Refunds** | Within 14 days, if Klybbi doesn't work on the buyer's PC and we can't fix it. Not for a change of mind. After a refund, the key may not be used anymore. |
-| **Updates** | Included. We can't promise how long we will keep making them. |
+| **Support** | A gift, always optional. It unlocks nothing and buys nothing. |
+| **Updates** | Free. We can't promise how long we will keep making them. |
 | **Ownership** | The code, name, mascot and our own recordings belong to us. Other built-in sounds belong to the people who recorded them and keep their own licenses, listed in the credits. |
 | **Which law applies** | The country where Klybbi is run from |
 | **Changes** | How people are told about new terms |
@@ -1073,67 +1068,51 @@ Minimalist: black, white and gray, with one quiet color that comes from the chos
 - The mascot is one flat shape with two eyes: black in light mode, white in dark mode. No mouth, key or shading. It gets squished when a key is pressed, and is gray with closed eyes while muted.
 - The logo and the app icon are the black mascot on a sand square with round corners (`installer/klybbi.svg`). The icon beside the clock is only the mascot.
 
-## 18. Selling Klybbi
+## 18. Free for everyone
 
-**Decided on December 27, 2026:** Klybbi is a paid app. One payment of about **₱149**, no subscription, no trial and no account. A license key turns it on. Before that, the plan was a free app.
+**Decided on December 28, 2026:** Klybbi is completely free. No trial, no account, no ads and nothing locked. There is no Pro version, and what we would have put in it is free too.
 
-Never: ads, selling user data, or subscriptions.
+### Our promises
 
-### How a sale works at first
+- Everything in version 1.0 is free and stays free.
+- New things that we build later are free too.
+- Never: ads, selling user data, or subscriptions.
 
-By hand, because it needs no payment company and no server:
+### Support Klybbi
 
-1. The website shows the price and a **Message us to buy** button. No payment page and no QR code.
-2. The buyer installs Klybbi first and clicks **Test sound**, so they know that it works on their PC. Then they write to us, and we send the QR code of our bank account.
-3. They pay and send the reference number.
-4. We look **in our own bank app** if the money is there. A screenshot is easy to fake.
-5. We make a key with the key maker and send it.
+An optional button for people who want to say thanks.
 
-Say on the website how long this can take, such as "within 24 hours".
+| Way | Fee | Good for | Catch |
+|---|---|---|---|
+| **Bank QR code** (Philippines) | None that we know of for us. The sender's app may charge them. Check with a real test. | People with GCash, Maya or a Philippine bank app | People who scan it see your account details, such as your name |
+| **Ko-fi** (other countries) | 0% on one-time tips, if we turn off Ko-fi's extra features. PayPal takes its own fee. | Anyone in the world | Needs a PayPal account. No GCash. |
+| **GitHub Sponsors** (later) | 0% from personal accounts | Developers | Only if the code is open source |
 
-**About the bank account**
+**The bank QR code**
 
-- It is a personal account. On December 27, 2026 we found no rule against selling in the bank's terms, but it can freeze or close any account. Don't keep much money in it.
-- The code shows our name and account number, so it goes only to buyers, never on the website, in a post or in git.
-- Since July 2026, a personal code is called **InstaPay QR**, and **QR Ph** is for businesses.
+- Since July 2026, a personal code is called **InstaPay QR**. **QR Ph** is now for businesses. For gifts, use the personal one.
+- Ask the bank if a personal code can be shown on a public website for gifts.
+- Use a code **without a fixed amount**, so people choose how much to give.
+- People can only send money with it, not take money out. Still, keep only a small balance in that account.
+- Add a **Save QR** button, because someone on a phone can't scan their own screen. They save the picture and open it in GCash or their bank app.
+- Show the name people should see before they send, so they know it is really us.
+- Keep the picture only on our `/support` page, not inside the app. Then it can be changed at any time without an app update.
+- Keep `klybbi-web` private, because old versions of the picture stay in a public repo forever.
+- After every website update, scan the code to check that it is still ours.
 
-### License keys
+**Where it goes**
 
-- `keymaker/` makes them, and is never part of the installer. It keeps a list of all sales, which is also needed for taxes.
-- The secret that makes the keys is `secret.key` in the folder `Klybbi Keys` of the person who sells Klybbi. **Keep a copy on a USB stick.** Without it, no new keys can be made for the app that people have. Whoever gets it can make keys too, so it never goes into git, a chat or an email.
-- `license/src/lib.rs` describes the format. The engine checks a key without internet.
-- After a refund, the number of the key goes into `REFUNDED` in the same file, and the next version refuses it. Older versions keep working, because the app never goes online to ask.
-- A key can't be limited to a number of PCs without a server. The buyer's name in it has to be enough.
+- One `/support` page on the website, with the QR code and the Ko-fi button.
+- Links to it in the website's footer, on the page people see **after** clicking Download, and in the app's About window.
+- Never as a pop-up, never in the corner panel, and never before the download.
 
-### Refunds
+**Rules**
 
-Within 14 days, only if Klybbi doesn't work on the buyer's PC and we can't fix it. Not for a change of mind.
-
-- Say this next to the price, with what Klybbi can't do: it is silent in apps that run as administrator.
-- Ask what is wrong first, with a screenshot or a short video, and try to fix it.
-- Send the money back to the account that paid, and mark it in `sales.csv`. Never delete a line there, because a key's number must not be used again.
-- [ ] Ask the DTI if there are other rules for apps and license keys.
-
-### The giveaway
-
-The first people who comment "klybbi" on a post get a free key.
-
-- [ ] Ask the DTI if it needs a sales promotion permit. If so, ask for it 30 days before.
-- Say in the post how many keys there are, when it ends and who can join. Don't ask people to share the post or tag friends.
-- Send keys by private message, never in a comment.
-
-### When selling by hand is too much work
-
-Checked in December 2026. Check again before starting, because rules and fees change.
-
-| Way | Needs | We keep of ₱149, before taxes |
-|---|---|---|
-| **Maya Checkout** | Maya Business account. Its guide names a business permit and DTI papers. | about ₱147 with QR Ph, ₱146 with GCash |
-| **PayMongo** | DTI and BIR papers within 30 days | about ₱147 with QR Ph |
-| **Dodo Payments** | ID, bank account and website, no business papers | about ₱99, with VAT already paid. Also sells to other countries. |
-| **Microsoft Store** | Company account, so business papers | about ₱113, with VAT already paid. No Windows warning. |
-
-All of them can use the same keys, except the Store, which needs none.
+- Say "Klybbi is free. If you like it, you can support it."
+- A gift unlocks nothing. If people got something back, it would be a sale, with sales rules and taxes.
+- Thank people by name only if they say yes.
+- Write down every gift, and ask an accountant how to report it.
+- Don't count on it for income. Most people never tip.
 
 ### What it costs to run
 
@@ -1162,15 +1141,23 @@ Windows doesn't know us yet, so people will see one of these:
 
 ### Open source or private code?
 
-**Private,** because Klybbi is sold. With open code, anyone could build it without the license key. SignPath, which signs open source apps for free, also doesn't accept apps that are sold.
+**Not decided yet.** Open source means anyone can read the code. SignPath Foundation signs open source Windows apps for free.
+
+| | Open source | Private |
+|---|---|---|
+| Windows warnings | Can apply for free signing, which should stop the Smart App Control block and reduce the first warning | Stay, until we pay for a certificate |
+| "Is it a keylogger?" | People can check the code themselves | They have to trust us |
+| Copying | Anyone can copy the app under another name. Our name and mascot stay ours. | Harder to copy |
+
+- SignPath decides who gets in, and its name shows as the publisher, not ours.
+- Code can go from private to public later. Going back doesn't work, because copies stay out there. So start **private**, and decide before the beta.
 
 ### From visitor to user
 
 1. Tries the keyboard on the website, or opens a sound a friend shared.
-2. Downloads Klybbi, sees how to pass the Windows warning, installs it and hears the test sound.
-3. Clicks **Message us to buy**, pays, gets a key and pastes it.
-4. Picks a favorite switch and makes a sound.
-5. Shares the sound by link, and a friend starts at step 1.
+2. Clicks **Download free**, sees how to pass the Windows warning, and installs it.
+3. Picks a favorite switch and makes a sound.
+4. Shares the sound by link, and a friend starts at step 1.
 
 ### Before launch
 
@@ -1178,12 +1165,9 @@ Windows doesn't know us yet, so people will see one of these:
 - [ ] Download page: picture of the Windows warning, SHA-256 code, VirusTotal result
 - [ ] Product page: icon, screenshots, short video, privacy link
 - [ ] Support email
-- [ ] Website on a host that allows selling
-- [ ] Refund rule on the website, before people pay
-- [ ] Business registered with the BIR, with an accountant's advice
-- [ ] Copy of `secret.key` in a safe place
-- [ ] The whole sale tried once with a friend: message, payment, key and refund
-- [ ] The authors of the recordings asked again, now that Klybbi is sold
+- [ ] QR code tested with ₱1 to ₱20 from GCash, Maya and one bank, by scanning and by using the saved picture
+- [ ] Ko-fi page ready, and one small test tip received
+- [ ] Vercel confirms that a Support button is allowed on the free plan. If not, put the `/support` page on another free host that allows it.
 - [ ] Terms and Privacy match what the app really does
 - [ ] Someone who has never seen Klybbi installs it without help
 
@@ -1200,16 +1184,17 @@ Use only what GitHub already shows us. The app itself reports nothing.
 
 Show only real reviews. Never write or buy them.
 
+### After 1.0
+
+Ideas that are free too: special sound packs recorded by us, and big new tools. Start with what people ask for most.
+
 ### Sources
 
-- [SignPath conditions](https://signpath.org/terms)
-- [Vercel Hobby plan](https://vercel.com/docs/plans/hobby)
+- [SignPath Foundation](https://signpath.org/) and [its conditions](https://signpath.org/terms)
+- [Vercel Hobby plan](https://vercel.com/docs/plans/hobby) and [a Vercel forum answer about donations](https://community.vercel.com/t/regarding-fair-use/392.md)
+- [Ko-fi fees](https://help.ko-fi.com/hc/en-us/articles/360002506494) and [ways to pay](https://help.ko-fi.com/hc/en-us/articles/115003980093-How-do-I-get-paid)
 - [The July 2026 change to QR Ph and InstaPay QR](https://gulfnews.com/your-money/500k-in-real-time-automatic-bills-easier-cash-ins-3-new-philippine-payment-services-explained-1.500626118)
+- [GitHub Sponsors fees and countries](https://docs.github.com/en/sponsors/getting-started-with-github-sponsors/about-github-sponsors)
 - [Velopack](https://github.com/velopack/velopack)
 - [Microsoft: code signing options](https://learn.microsoft.com/en-us/windows/apps/package-and-deploy/code-signing-options)
 - [Smart App Control, tested](https://www.itechtics.com/smart-app-control/) and [Microsoft Q&A about it](https://learn.microsoft.com/en-in/answers/questions/6024396/windows-smart-app-control-broken)
-- Dodo Payments: [what it asks for](https://docs.dodopayments.com/miscellaneous/verification-process), [fees](https://dodopayments.com/pricing) and [GCash](https://docs.dodopayments.com/features/payment-methods)
-- Maya: [setup guide](https://developers.maya.ph/docs/getting-started-in-maya-checkout-maya-business-manager) and [fees](https://www.maya.ph/business/pricing)
-- PayMongo: [30 days to register](https://docs.paymongo.com/docs/account-settings-doing-business-in-the-philippines) and [fees](https://www.paymongo.com/pricing)
-- Microsoft Store: [account types](https://learn.microsoft.com/en-us/windows/apps/publish/partner-center/open-a-developer-account) and [agreement](https://learn.microsoft.com/en-us/legal/windows/agreements/app-developer-agreement)
-- DTI: [sales promotion permits](https://esigaw.dti.gov.ph/?p=425)

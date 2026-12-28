@@ -26,14 +26,13 @@ const LIGHT: [u8; 3] = [0xF2, 0xF2, 0xF3];
 
 pub struct Tray {
     icon: TrayIcon,
-    owner: MenuItem,
     mute: MenuItem,
     mute_for_an_hour: MenuItem,
     release_sounds: CheckMenuItem,
     start_with_windows: CheckMenuItem,
     look_for_updates: CheckMenuItem,
-    /// What the icon shows now: a dark taskbar, sounding, the switch and the license's owner.
-    shown: Option<(bool, bool, String, Option<String>)>,
+    /// What the icon shows now: a dark taskbar, sounding, and the switch.
+    shown: Option<(bool, bool, String)>,
 }
 
 impl Tray {
@@ -43,7 +42,6 @@ impl Tray {
         start_with_windows: bool,
         look_for_updates: bool,
     ) -> Result<Self> {
-        let owner = MenuItem::new("", false, None);
         let mute = MenuItem::with_id(MUTE, "Mute", true, None);
         let mute_for_an_hour = MenuItem::with_id(MUTE_FOR_AN_HOUR, "Mute for 1 hour", true, None);
         let release_sounds =
@@ -64,8 +62,6 @@ impl Tray {
         );
         let exit = MenuItem::with_id(EXIT, "Exit", true, None);
         let menu = Menu::with_items(&[
-            &owner,
-            &PredefinedMenuItem::separator(),
             &mute,
             &mute_for_an_hour,
             &PredefinedMenuItem::separator(),
@@ -113,7 +109,6 @@ impl Tray {
             .context("couldn't show the icon near the clock")?;
         Ok(Self {
             icon,
-            owner,
             mute,
             mute_for_an_hour,
             release_sounds,
@@ -123,28 +118,18 @@ impl Tray {
         })
     }
 
-    /// `sounding` is false when Klybbi is off or muted, or has no `owner`, which is the
-    /// name in the license key.
-    pub fn show(&mut self, sounding: bool, switch: &str, owner: Option<&str>) {
+    /// `sounding` is false when Klybbi is off or muted.
+    pub fn show(&mut self, sounding: bool, switch: &str) {
         let dark = taskbar_is_dark();
-        let show = Some((dark, sounding, switch.to_owned(), owner.map(Into::into)));
+        let show = Some((dark, sounding, switch.to_owned()));
         if self.shown == show {
             return;
         }
         self.shown = show;
-        self.owner.set_text(match owner {
-            // One & would underline the next letter.
-            Some(name) => format!("Licensed to {}", name.replace('&', "&&")),
-            None => "No license key yet".into(),
-        });
-        let muted = owner.is_some() && !sounding;
-        self.mute.set_text(if muted { "Unmute" } else { "Mute" });
-        self.mute.set_enabled(owner.is_some());
+        self.mute.set_text(if sounding { "Mute" } else { "Unmute" });
         self.mute_for_an_hour.set_enabled(sounding);
         let tooltip = if sounding {
             format!("Klybbi: {switch}")
-        } else if owner.is_none() {
-            "Klybbi: needs a license key".into()
         } else {
             "Klybbi: muted".into()
         };

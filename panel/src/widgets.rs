@@ -2,9 +2,8 @@
 
 use crate::theme::{Colors, SMALL, TEXT, medium, regular};
 use eframe::egui::{
-    Align, Align2, Color32, CursorIcon, FontId, Frame, Margin, Painter, Rect, Response, Sense,
-    Shape, Slider, Stroke, StrokeKind, TextEdit, Ui, UiBuilder, Vec2, WidgetInfo, WidgetType, pos2,
-    vec2,
+    Align2, Color32, CursorIcon, FontId, Painter, Rect, Response, Sense, Shape, Slider, Stroke,
+    StrokeKind, Ui, UiBuilder, Vec2, WidgetInfo, WidgetType, pos2, vec2,
 };
 use std::f32::consts::FRAC_PI_2;
 
@@ -263,33 +262,6 @@ pub fn paragraph(ui: &mut Ui, inside: f32, words: &str, color: Color32) {
     let place = row(ui, lines.size().y).shrink2(vec2(inside, 0.0));
     ui.painter().galley(place.min, lines, color);
     read_aloud(ui, place, words);
-}
-
-/// One line that the user can type in. `name` is what screen readers say.
-pub fn field(ui: &mut Ui, place: Rect, name: &str, hint: &str, value: &mut String) -> Response {
-    const LONGEST: usize = 1_000;
-    const MARGIN: Margin = Margin::symmetric(10, 0);
-    let colors = colors(ui);
-    let line = Stroke::new(1.0, colors.line);
-    let painter = ui.painter();
-    painter.rect(place, ROUND, colors.key, line, StrokeKind::Inside);
-    let edit = TextEdit::singleline(value)
-        // It only uses the margin of its frame, if it has one.
-        .frame(Frame::new().inner_margin(MARGIN))
-        .margin(MARGIN)
-        .vertical_align(Align::Center)
-        .font(regular(SMALL))
-        .hint_text(hint)
-        .char_limit(LONGEST);
-    let response = ui.put(place, edit);
-    response.widget_info(|| WidgetInfo {
-        label: Some(name.into()),
-        ..WidgetInfo::text_edit(true, "", value.as_str(), hint)
-    });
-    if response.has_focus() {
-        focus(ui.painter(), place, colors);
-    }
-    response
 }
 
 /// Changes `value` from 0 to 100. Works with the mouse, the arrow keys and screen readers.

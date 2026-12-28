@@ -14,10 +14,6 @@ use std::str::FromStr;
 /// Everything that the panel shows.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct State {
-    /// A license key was entered. Without one, Klybbi makes no sound.
-    pub licensed: bool,
-    /// The key that was just entered is not real.
-    pub wrong_key: bool,
     pub on: bool,
     /// Muted for an hour from the icon's menu.
     pub muted_for_now: bool,
@@ -91,8 +87,7 @@ impl fmt::Display for Version {
 pub enum ToPanel {
     /// Always the first message. `icon` is where the tray icon is, to open beside it.
     Open { icon: Option<Place>, state: State },
-    /// Something changed outside the panel, such as Mute in the icon's menu, or a license
-    /// key was checked.
+    /// Something changed outside the panel, such as Mute in the icon's menu.
     Changed(State),
 }
 
@@ -105,10 +100,6 @@ pub enum ToEngine {
     Pick(String),
     /// The explanation for new users was read.
     Understood,
-    /// A license key that the user entered. The engine answers with `ToPanel::Changed`.
-    Unlock(String),
-    /// Hear if Klybbi works on this PC, also without a license key.
-    TestSound,
 }
 
 /// Writes one message.
