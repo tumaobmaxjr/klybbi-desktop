@@ -398,7 +398,7 @@ The groups are a first guess. Set them by listening.
 | Source | License | What we must do | What we found |
 |---|---|---|---|
 | Mechvibes built-in packs: 5 switches | CC BY 4.0, confirmed in its sound folder | Credit "Keyboard sounds from Mechvibes (https://mechvibes.com)", say what we changed, and link to the originals | Separate recordings for 86 to 99 of the 104 keys. In all 5 packs, press and release are the same recording cut exactly in half, so listen first and make release sounds if they don't sound right. |
-| kbsim by Thomas Lai: 12 switches | MIT, confirmed for the whole repo | Include the license and credit. The license doesn't mention the recordings separately, so ask the author to confirm. | MP3 files: 5 normal key presses, plus one each for space, enter and backspace |
+| kbsim by Thomas Lai: 12 switches | MIT, confirmed for the whole repo | Include the license and credit. The license doesn't mention the recordings separately. We use them under it, and take them out if the author asks (December 28, 2026). | MP3 files: 5 normal key presses, plus one each for space, enter and backspace |
 | Freesound: 7 switches | CC0, taken from another app's list and not yet confirmed | Nothing required, but credit them anyway | Not checked yet |
 
 **Before using any recording:**
@@ -541,7 +541,7 @@ These numbers are our own starting points, not a proven rule.
 These cost nothing and could change the whole plan, so do them first.
 
 - [ ] Search the official trademark records for Klybbi and close names (section 13)
-- [ ] Ask the kbsim author about the recordings, and open each Freesound page to confirm CC0
+- [ ] Open each Freesound page to confirm CC0
 
 ### Build order
 
