@@ -78,6 +78,103 @@ Every built-in recording, and the font, is listed here with proof of its license
 - **License checked:** December 28, 2026, in the repo's `soundpacks/LICENSE`, which says that these recordings are the maintainer's own
 - **Changes:** cut into one press and one release for each key by `.claude/skills/add-profile/from_mechvibes.py`, without the quiet part before each sound, converted to 48 kHz 16-bit mono WAV, short fades at both ends, and changed the volume so that keys fit together but keep a part of their difference.
 
+## Fluff
+
+- **Recorded from:** Alpaca
+- **Source:** kbsim by Thomas Lai, https://github.com/tplai/kbsim
+- **Files used:** in `src/assets/audio/alpaca/`, all of `press/` and `release/`, at commit `ba103f3b0afa9dab80447aa2e7e2ed80b6bd80e4`
+- **License:** MIT, full text in `profiles/fluff/LICENSE-kbsim.md`
+- **License checked:** December 28, 2026, in the repo's `LICENSE.md`
+- **Changes:** made by `.claude/skills/add-profile/from_kbsim.py`: converted to 48 kHz 16-bit mono WAV, without the quiet part before each sound, the rumble below 90 Hz and the noise of the room at the end, and changed the volume so they fit together.
+- **Good to know:** the same as for Custard
+
+## Raindrop
+
+- **Recorded from:** Topre
+- **Source:** kbsim by Thomas Lai, https://github.com/tplai/kbsim
+- **Files used:** in `src/assets/audio/topre/`, all of `press/` and `release/`, at commit `ba103f3b0afa9dab80447aa2e7e2ed80b6bd80e4`
+- **License:** MIT, full text in `profiles/raindrop/LICENSE-kbsim.md`
+- **License checked:** December 28, 2026, in the repo's `LICENSE.md`
+- **Changes:** made by `.claude/skills/add-profile/from_kbsim.py`: converted to 48 kHz 16-bit mono WAV, without the quiet part before each sound, the rumble below 90 Hz and the noise of the room at the end, and changed the volume so they fit together.
+- **Good to know:** the same as for Custard
+
+## Midnight
+
+- **Recorded from:** Gateron Black Ink
+- **Source:** kbsim by Thomas Lai, https://github.com/tplai/kbsim
+- **Files used:** in `src/assets/audio/blackink/`, all of `press/` and `release/` except `release/ENTER.mp3`, which is much quieter than the others, at commit `ba103f3b0afa9dab80447aa2e7e2ed80b6bd80e4`
+- **License:** MIT, full text in `profiles/midnight/LICENSE-kbsim.md`
+- **License checked:** December 28, 2026, in the repo's `LICENSE.md`
+- **Changes:** made by `.claude/skills/add-profile/from_kbsim.py`: converted to 48 kHz 16-bit mono WAV, without the quiet part before each sound, the rumble below 90 Hz and the noise of the room at the end, and changed the volume so they fit together.
+- **Good to know:** the same as for Custard
+
+## Lagoon
+
+- **Recorded from:** Turquoise Tealios
+- **Source:** kbsim by Thomas Lai, https://github.com/tplai/kbsim
+- **Files used:** in `src/assets/audio/turquoise/`, all of `press/` and `release/`, at commit `ba103f3b0afa9dab80447aa2e7e2ed80b6bd80e4`
+- **License:** MIT, full text in `profiles/lagoon/LICENSE-kbsim.md`
+- **License checked:** December 28, 2026, in the repo's `LICENSE.md`
+- **Changes:** made by `.claude/skills/add-profile/from_kbsim.py`: converted to 48 kHz 16-bit mono WAV, without the quiet part before each sound, the rumble below 90 Hz and the noise of the room at the end, and changed the volume so they fit together.
+- **Good to know:** the same as for Custard
+
+## Ruby
+
+- **Recorded from:** Gateron Red Ink
+- **Source:** kbsim by Thomas Lai, https://github.com/tplai/kbsim
+- **Files used:** in `src/assets/audio/redink/`, all of `press/` and `release/`, at commit `ba103f3b0afa9dab80447aa2e7e2ed80b6bd80e4`
+- **License:** MIT, full text in `profiles/ruby/LICENSE-kbsim.md`
+- **License checked:** December 28, 2026, in the repo's `LICENSE.md`
+- **Changes:** made by `.claude/skills/add-profile/from_kbsim.py`: converted to 48 kHz 16-bit mono WAV, without the quiet part before each sound, the rumble below 90 Hz and the noise of the room at the end, and changed the volume so they fit together.
+- **Good to know:** the same as for Custard
+
+## Glacier
+
+- **Recorded from:** Alps SKCM Blue
+- **Source:** kbsim by Thomas Lai, https://github.com/tplai/kbsim
+- **Files used:** in `src/assets/audio/bluealps/`, all of `press/` and `release/` except `release/GENERIC_long.mp3`, at commit `ba103f3b0afa9dab80447aa2e7e2ed80b6bd80e4`
+- **License:** MIT, full text in `profiles/glacier/LICENSE-kbsim.md`
+- **License checked:** December 28, 2026, in the repo's `LICENSE.md`
+- **Changes:** made by `.claude/skills/add-profile/from_kbsim.py`: converted to 48 kHz 16-bit mono WAV, without the quiet part before each sound, the rumble below 90 Hz and the noise of the room at the end, and changed the volume so they fit together. Some releases fade sooner, because they were too loud beside the presses.
+- **Good to know:** the same as for Custard
+
+## Boing
+
+- **Recorded from:** IBM Buckling Spring
+- **Source:** kbsim by Thomas Lai, https://github.com/tplai/kbsim
+- **Files used:** in `src/assets/audio/buckling/`, all of `press/` and `release/`, at commit `ba103f3b0afa9dab80447aa2e7e2ed80b6bd80e4`
+- **License:** MIT, full text in `profiles/boing/LICENSE-kbsim.md`
+- **License checked:** December 28, 2026, in the repo's `LICENSE.md`
+- **Changes:** made by `.claude/skills/add-profile/from_kbsim.py`: converted to 48 kHz 16-bit mono WAV, without the quiet part before each sound, the rumble below 90 Hz and the noise of the room at the end, and changed the volume so they fit together. Some releases fade sooner, because they were too loud beside the presses.
+- **Good to know:** the same as for Custard
+
+## Poppy
+
+- **Recorded from:** Cherry MX Red
+- **Source:** Keyboard sounds from Mechvibes (https://mechvibes.com), recorded by Hai Nguyen, https://github.com/hainguyents13/mechvibes
+- **Files used:** `sound.ogg` and `config.json` in `soundpacks/keyboard/cherrymx-red-abs/`, at commit `a39e0b8a224cdcd7b66979fcd3fe12c76222bfe2`
+- **License:** CC BY 4.0, full text in `profiles/poppy/LICENSE-mechvibes.txt`
+- **License checked:** December 28, 2026, in the repo's `soundpacks/LICENSE`, which says that these recordings are the maintainer's own
+- **Changes:** cut into one press and one release for each key by `.claude/skills/add-profile/from_mechvibes.py`, without the quiet part before each sound, converted to 48 kHz 16-bit mono WAV, short fades at both ends, and changed the volume so that keys fit together but keep a part of their difference.
+
+## Grape
+
+- **Recorded from:** EG Crystal Purple
+- **Source:** Keyboard sounds from Mechvibes (https://mechvibes.com), recorded by Hai Nguyen, https://github.com/hainguyents13/mechvibes
+- **Files used:** `purple.ogg` and `config.json` in `soundpacks/keyboard/eg-crystal-purple/`, at commit `a39e0b8a224cdcd7b66979fcd3fe12c76222bfe2`
+- **License:** CC BY 4.0, full text in `profiles/grape/LICENSE-mechvibes.txt`
+- **License checked:** December 28, 2026, in the repo's `soundpacks/LICENSE`, which says that these recordings are the maintainer's own
+- **Changes:** cut into one press and one release for each key by `.claude/skills/add-profile/from_mechvibes.py`, without the quiet part before each sound, converted to 48 kHz 16-bit mono WAV, short fades at both ends, and changed the volume so that keys fit together but keep a part of their difference.
+
+## Cookie
+
+- **Recorded from:** EG Oreo
+- **Source:** Keyboard sounds from Mechvibes (https://mechvibes.com), recorded by Hai Nguyen, https://github.com/hainguyents13/mechvibes
+- **Files used:** `oreo.ogg` and `config.json` in `soundpacks/keyboard/eg-oreo/`, at commit `a39e0b8a224cdcd7b66979fcd3fe12c76222bfe2`
+- **License:** CC BY 4.0, full text in `profiles/cookie/LICENSE-mechvibes.txt`
+- **License checked:** December 28, 2026, in the repo's `soundpacks/LICENSE`, which says that these recordings are the maintainer's own
+- **Changes:** cut into one press and one release for each key by `.claude/skills/add-profile/from_mechvibes.py`, without the quiet part before each sound, converted to 48 kHz 16-bit mono WAV, short fades at both ends, and changed the volume so that keys fit together but keep a part of their difference.
+
 ## Figtree, the font of the panel
 
 - **Source:** Figtree by Erik Kennedy, https://github.com/erikdkennedy/figtree

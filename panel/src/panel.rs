@@ -465,6 +465,39 @@ mod tests {
         }
     }
 
+    /// Our name and the real name of a switch share one line.
+    #[test]
+    fn both_names_of_every_switch_fit() {
+        let ctx = eframe::egui::Context::default();
+        theme::install(&ctx);
+        let _ = ctx.run_ui(eframe::egui::RawInput::default(), |ui| {
+            let room = theme::WIDTH - 2.0 * theme::EDGE - 2.0 * PAD - NAME - 10.0;
+            let wide = |words: &str, font| {
+                let words = ui
+                    .painter()
+                    .layout_no_wrap(words.into(), font, colors(ui).text);
+                words.size().x
+            };
+            let mut count = 0;
+            for folder in std::fs::read_dir("../profiles").unwrap() {
+                let file = folder.unwrap().path().join("profile.toml");
+                let file = std::fs::read_to_string(file).unwrap();
+                let value = |name: &str| {
+                    let mut lines = file.lines();
+                    let line = lines.find_map(|line| line.strip_prefix(name)?.strip_prefix(" = "));
+                    line.unwrap().trim_matches('"').to_owned()
+                };
+                let (name, real) = (value("name"), value("description"));
+                let real = real.strip_prefix("Recorded from ").unwrap();
+                let used = wide(&name, theme::medium(theme::TEXT))
+                    + wide(real.trim_end_matches('.'), theme::regular(theme::SMALL));
+                assert!(used + 6.0 <= room, "{name}, {real}: {used} of {room}");
+                count += 1;
+            }
+            assert!(count >= 18);
+        });
+    }
+
     /// As many as in the plan, and the last one is chosen.
     fn many() -> State {
         let groups = [

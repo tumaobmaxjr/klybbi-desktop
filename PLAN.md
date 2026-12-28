@@ -357,7 +357,7 @@ A designed sound is only a set of slider values, so the whole sound fits inside 
 
 ### Switch library
 
-**24 switches at launch,** all free. Use only recordings whose licenses also allow commercial use, because the Support button can bring in money.
+**25 switches at launch,** all free. 18 are in the app (December 28, 2026), all but the 7 from Freesound. Use only recordings whose licenses also allow commercial use, because the Support button can bring in money.
 
 Brand names such as Cherry MX are trademarks, so each switch gets our own cute name. The panel shows the real name small next to it, so people know what they hear (December 28, 2026). These are drafts.
 
@@ -365,7 +365,7 @@ Brand names such as Cherry MX are trademarks, so each switch gets our own cute n
 |---|---|---|
 | **Creamy** | | |
 | Cookie | EG Oreo | Mechvibes |
-| Grape Jelly | EG Crystal Purple | Mechvibes |
+| Grape | EG Crystal Purple | Mechvibes |
 | Custard | NovelKeys Cream | kbsim |
 | Fluff | Alpaca | kbsim |
 | Butter | Gateron Yellow, modified | Freesound |
@@ -378,6 +378,7 @@ Brand names such as Cherry MX are trademarks, so each switch gets our own cute n
 | **Clacky** | | |
 | Poppy | Cherry MX Red | Mechvibes |
 | Pepper | Cherry MX Black | kbsim |
+| Onyx | Cherry MX Black, on another keyboard | Mechvibes |
 | Cocoa | Cherry MX Brown | Mechvibes |
 | Icicle | Cherry MX Clear | Freesound |
 | Ruby | Gateron Red Ink | kbsim |
