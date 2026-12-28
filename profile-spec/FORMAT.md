@@ -84,7 +84,7 @@ The file is saved as UTF-8 text.
 
 `[variation]` makes each press a little different, up or down. `pitch_percent` is 0 to 20, normally 3. `volume_percent` is 0 to 50, normally 10.
 
-Apps also play fast typing a little softer. That is part of the app, not of the pack.
+Apps also make typing sound like fingers: fast typing and little fingers are a bit softer, and a soft press is a bit duller. That is part of the app, not of the pack.
 
 ## Sound files
 

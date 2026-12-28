@@ -42,6 +42,42 @@ Every built-in recording, and the font, is listed here with proof of its license
 - **Changes:** converted from 44.1 kHz MP3 to 48 kHz 16-bit mono WAV, trimmed the quiet part before each sound (1 to 36 ms), short fades at both ends, and changed the volume of each file so they fit together. In the Space press, the click is 8 dB louder and 14 ms of near silence between the click and the landing was cut out.
 - **Still to do:** the same question to the author as for Custard
 
+## Plum
+
+- **Recorded from:** Topre Purple Hybrid
+- **Source:** Keyboard sounds from Mechvibes (https://mechvibes.com), recorded by Hai Nguyen, https://github.com/hainguyents13/mechvibes
+- **Files used:** `sound.ogg` and `config.json` in `soundpacks/keyboard/topre-purple-hybrid-pbt/`, at commit `a39e0b8a224cdcd7b66979fcd3fe12c76222bfe2`
+- **License:** CC BY 4.0, full text in `profiles/plum/LICENSE-mechvibes.txt`
+- **License checked:** December 28, 2026, in the repo's `soundpacks/LICENSE`, which says that these recordings are the maintainer's own
+- **Changes:** cut into one press and one release for each key by `.claude/skills/add-profile/from_mechvibes.py`, without the quiet part before each sound, converted to 48 kHz 16-bit mono WAV, short fades at both ends, and changed the volume so that keys fit together but keep a part of their difference.
+
+## Onyx
+
+- **Recorded from:** Cherry MX Black
+- **Source:** Keyboard sounds from Mechvibes (https://mechvibes.com), recorded by Hai Nguyen, https://github.com/hainguyents13/mechvibes
+- **Files used:** `sound.ogg` and `config.json` in `soundpacks/keyboard/cherrymx-black-abs/`, at commit `a39e0b8a224cdcd7b66979fcd3fe12c76222bfe2`
+- **License:** CC BY 4.0, full text in `profiles/onyx/LICENSE-mechvibes.txt`
+- **License checked:** December 28, 2026, in the repo's `soundpacks/LICENSE`, which says that these recordings are the maintainer's own
+- **Changes:** cut into one press and one release for each key by `.claude/skills/add-profile/from_mechvibes.py`, without the quiet part before each sound, converted to 48 kHz 16-bit mono WAV, short fades at both ends, and changed the volume so that keys fit together but keep a part of their difference.
+
+## Cocoa
+
+- **Recorded from:** Cherry MX Brown
+- **Source:** Keyboard sounds from Mechvibes (https://mechvibes.com), recorded by Hai Nguyen, https://github.com/hainguyents13/mechvibes
+- **Files used:** `sound.ogg` and `config.json` in `soundpacks/keyboard/cherrymx-brown-pbt/`, at commit `a39e0b8a224cdcd7b66979fcd3fe12c76222bfe2`
+- **License:** CC BY 4.0, full text in `profiles/cocoa/LICENSE-mechvibes.txt`
+- **License checked:** December 28, 2026, in the repo's `soundpacks/LICENSE`, which says that these recordings are the maintainer's own
+- **Changes:** cut into one press and one release for each key by `.claude/skills/add-profile/from_mechvibes.py`, without the quiet part before each sound, converted to 48 kHz 16-bit mono WAV, short fades at both ends, and changed the volume so that keys fit together but keep a part of their difference.
+
+## Bluebird
+
+- **Recorded from:** Cherry MX Blue
+- **Source:** Keyboard sounds from Mechvibes (https://mechvibes.com), recorded by Hai Nguyen, https://github.com/hainguyents13/mechvibes
+- **Files used:** `sound.ogg` and `config.json` in `soundpacks/keyboard/cherrymx-blue-pbt/`, at commit `a39e0b8a224cdcd7b66979fcd3fe12c76222bfe2`
+- **License:** CC BY 4.0, full text in `profiles/bluebird/LICENSE-mechvibes.txt`
+- **License checked:** December 28, 2026, in the repo's `soundpacks/LICENSE`, which says that these recordings are the maintainer's own
+- **Changes:** cut into one press and one release for each key by `.claude/skills/add-profile/from_mechvibes.py`, without the quiet part before each sound, converted to 48 kHz 16-bit mono WAV, short fades at both ends, and changed the volume so that keys fit together but keep a part of their difference.
+
 ## Figtree, the font of the panel
 
 - **Source:** Figtree by Erik Kennedy, https://github.com/erikdkennedy/figtree

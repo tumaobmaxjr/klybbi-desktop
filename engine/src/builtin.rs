@@ -35,7 +35,12 @@ mod tests {
     #[test]
     fn all_switches_are_built_in() {
         let names: Vec<_> = all().map(|(name, _)| name).collect();
-        assert_eq!(names, ["bamboo", "custard", "pepper", "thunder"]);
+        assert_eq!(
+            names,
+            [
+                "bamboo", "bluebird", "cocoa", "custard", "onyx", "pepper", "plum", "thunder"
+            ]
+        );
         assert!(load(FIRST).is_some());
         assert_eq!(id("Thunder"), Some("thunder"));
         assert!(load("no such switch").is_none());

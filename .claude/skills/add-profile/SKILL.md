@@ -7,7 +7,8 @@ description: Add a switch to profiles/ in klybbi-desktop, from recordings to a f
 
 `profile-spec/FORMAT.md` is the format. `profiles/custard` is a finished example.
 
-1. **License first.** Read it on the original page. Stop and ask if it is unclear, or if it doesn't allow use in an app that may be sold later. Save the license text in the profile folder.
+1. **License first.** Read it on the original page. Stop and ask if it is unclear, or if it doesn't allow commercial use, because the Support button can bring in money. Save the license text in the profile folder.
+   For a Mechvibes pack with a recording for each key, `from_mechvibes.py` does steps 3 to 6.
 2. **Listen and choose.** Leave out recordings that are noisy, cut off or much quieter than the others.
 3. **Convert** to WAV, 48 kHz, 16-bit, mono.
 4. **Trim** everything before the click. It must reach half of its loudest level within 1 ms, because a quiet start is heard as delay. Fade both ends so nothing pops.

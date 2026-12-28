@@ -18,6 +18,7 @@ pub fn info(id: &str, profile: &Profile) -> SwitchInfo {
     SwitchInfo {
         id: id.into(),
         name: profile.name.clone(),
+        real: real(&profile.description).into(),
         group: match profile.category {
             Some(Category::Creamy) => Group::Creamy,
             Some(Category::Thocky) => Group::Thocky,
@@ -26,6 +27,12 @@ pub fn info(id: &str, profile: &Profile) -> SwitchInfo {
             Some(Category::Quiet) | None => Group::Quiet,
         },
     }
+}
+
+/// Built-in switches say what was recorded in the same words. A pack that people made may not.
+fn real(description: &str) -> &str {
+    let real = description.strip_prefix("Recorded from ");
+    real.map_or("", |real| real.trim_end_matches('.'))
 }
 
 pub fn built_in() -> Result<Vec<SwitchInfo>> {
@@ -62,6 +69,8 @@ mod tests {
             (bamboo.name.as_str(), bamboo.group),
             ("Bamboo", Group::Thocky)
         );
+        assert_eq!(bamboo.real, "Holy Panda");
+        assert!(switches.iter().all(|switch| !switch.real.is_empty()));
     }
 
     #[test]

@@ -165,7 +165,12 @@ impl Panel {
         let chosen = switch.id == self.state.switch;
         let color = self.color(colors(ui));
         let place = row(ui, SWITCH);
-        if switch_row(ui, place, &switch.name, group(switch.group), chosen, color).clicked() {
+        let about = if switch.real.is_empty() {
+            group(switch.group)
+        } else {
+            &switch.real
+        };
+        if switch_row(ui, place, &switch.name, about, chosen, color).clicked() {
             self.state.switch.clone_from(&switch.id);
             self.changes.push(ToEngine::Pick(switch.id.clone()));
         }
@@ -243,6 +248,7 @@ mod tests {
         let switch = |id: &str, name: &str, group| SwitchInfo {
             id: id.into(),
             name: name.into(),
+            real: String::new(),
             group,
         };
         State {

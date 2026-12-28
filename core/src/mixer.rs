@@ -37,6 +37,8 @@ struct Voice {
     switch: Arc<Switch>,
     hit: Hit,
     position: f64,
+    /// The last sample, after its high tones were made quieter.
+    level: f32,
     lane: usize,
 }
 
@@ -71,6 +73,7 @@ impl Mixer {
                 switch,
                 hit,
                 position: 0.0,
+                level: 0.0,
                 lane,
             });
         }
@@ -118,7 +121,8 @@ impl Mixer {
             }
             match voice.switch.sounds().get(voice.hit.sound) {
                 Some(sound) if voice.position < sound.samples().len() as f64 => {
-                    mix += sound.at(voice.position) * voice.hit.volume;
+                    voice.level += (sound.at(voice.position) - voice.level) * voice.hit.tone;
+                    mix += voice.level * voice.hit.volume;
                     // Never stands still, so every sound ends.
                     voice.position += f64::from(voice.hit.speed.max(0.1));
                 }
@@ -143,6 +147,7 @@ mod tests {
         sound: 0,
         speed: 1.0,
         volume: 1.0,
+        tone: 1.0,
     };
 
     fn switch(samples: &[f32]) -> Arc<Switch> {
@@ -212,6 +217,21 @@ mod tests {
     }
 
     #[test]
+    fn a_lower_tone_takes_away_only_high_tones() {
+        let loudness = |wave: f32, tone: f32| {
+            let samples: Vec<f32> = (0..4_800).map(|i| (i as f32 * wave).sin() * 0.5).collect();
+            let mut mixer = Mixer::default();
+            mixer.play(MAIN, switch(&samples), Hit { tone, ..HIT });
+            let mut out = [0.0; 4_800];
+            mixer.render(MAIN, &mut out, 1);
+            out.iter().map(|sample| sample * sample).sum::<f32>().sqrt()
+        };
+        let hz = |hz: f32| std::f32::consts::TAU * hz / crate::SAMPLE_RATE as f32;
+        assert!(loudness(hz(200.0), 0.5) > 0.98 * loudness(hz(200.0), 1.0));
+        assert!(loudness(hz(12_000.0), 0.5) < 0.6 * loudness(hz(12_000.0), 1.0));
+    }
+
+    #[test]
     fn many_keys_at_once_stay_under_the_ceiling() {
         let (mut mixer, switch) = (Mixer::default(), switch(&[1.0, -1.0, 0.7]));
         for _ in 0..200 {
@@ -260,6 +280,7 @@ mod tests {
             let hits = [0, 1, 2].map(|lane| Hit {
                 speed: 0.97 + 0.01 * ((step + lane) % 7) as f32,
                 volume: 0.8 + 0.1 * (step % 5) as f32,
+                tone: 1.0 - 0.1 * lane as f32,
                 ..HIT
             });
             let mut expected = [0.0; STEP];

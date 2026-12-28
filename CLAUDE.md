@@ -84,4 +84,4 @@ Section 17 of `PLAN.md` decides how the panel looks. The ready-made skill `front
 
 - Check the license on the original page before adding a recording, and add it to `CREDITS.md` in the same commit.
 - WAV format: 48 kHz, 16-bit, mono, no silence at the start.
-- Use our own switch names. Brand names appear only in "recorded from".
+- Use our own switch names. The real name only says what was recorded: small in the panel, and in "Recorded from". Brand names belong to their owners, and Klybbi is not connected to them.

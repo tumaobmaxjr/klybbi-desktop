@@ -1,0 +1,127 @@
+format_version = 1
+name = "Bluebird"
+author = "Hai Nguyen"
+license = "CC BY 4.0"
+description = "Recorded from Cherry MX Blue."
+credits = """
+Keyboard sounds from Mechvibes (https://mechvibes.com)
+Recorded by Hai Nguyen: https://github.com/hainguyents13/mechvibes
+Cut, balanced and converted to WAV for Klybbi. License text: LICENSE-mechvibes.txt
+"""
+category = "clicky"
+
+# For keys without their own recording.
+[default]
+down = ["KeyF_down.wav", "KeyJ_down.wav", "KeyD_down.wav", "KeyK_down.wav", "KeyG_down.wav"]
+up = ["KeyF_up.wav", "KeyJ_up.wav", "KeyD_up.wav", "KeyK_up.wav", "KeyG_up.wav"]
+
+[keys]
+AltLeft = { down = ["AltLeft_down.wav"], up = ["AltLeft_up.wav"] }
+AltRight = { down = ["AltRight_down.wav"], up = ["AltRight_up.wav"] }
+ArrowDown = { down = ["ArrowDown_down.wav"], up = ["ArrowDown_up.wav"] }
+ArrowLeft = { down = ["ArrowLeft_down.wav"], up = ["ArrowLeft_up.wav"] }
+ArrowRight = { down = ["ArrowRight_down.wav"], up = ["ArrowRight_up.wav"] }
+ArrowUp = { down = ["ArrowUp_down.wav"], up = ["ArrowUp_up.wav"] }
+Backquote = { down = ["Backquote_down.wav"], up = ["Backquote_up.wav"] }
+Backslash = { down = ["Backslash_down.wav"], up = ["Backslash_up.wav"] }
+Backspace = { down = ["Backspace_down.wav"], up = ["Backspace_up.wav"] }
+BracketLeft = { down = ["BracketLeft_down.wav"], up = ["BracketLeft_up.wav"] }
+BracketRight = { down = ["BracketRight_down.wav"], up = ["BracketRight_up.wav"] }
+CapsLock = { down = ["CapsLock_down.wav"], up = ["CapsLock_up.wav"] }
+Comma = { down = ["Comma_down.wav"], up = ["Comma_up.wav"] }
+ContextMenu = { down = ["ContextMenu_down.wav"], up = ["ContextMenu_up.wav"] }
+ControlLeft = { down = ["ControlLeft_down.wav"], up = ["ControlLeft_up.wav"] }
+ControlRight = { down = ["ContextMenu_down.wav"], up = ["ContextMenu_up.wav"] }
+Delete = { down = ["Delete_down.wav"], up = ["Delete_up.wav"] }
+Digit0 = { down = ["Digit0_down.wav"], up = ["Digit0_up.wav"] }
+Digit1 = { down = ["Digit1_down.wav"], up = ["Digit1_up.wav"] }
+Digit2 = { down = ["Digit2_down.wav"], up = ["Digit2_up.wav"] }
+Digit3 = { down = ["Digit3_down.wav"], up = ["Digit3_up.wav"] }
+Digit4 = { down = ["Digit4_down.wav"], up = ["Digit4_up.wav"] }
+Digit5 = { down = ["Digit5_down.wav"], up = ["Digit5_up.wav"] }
+Digit6 = { down = ["Digit6_down.wav"], up = ["Digit6_up.wav"] }
+Digit7 = { down = ["Digit7_down.wav"], up = ["Digit7_up.wav"] }
+Digit8 = { down = ["Digit8_down.wav"], up = ["Digit8_up.wav"] }
+Digit9 = { down = ["Digit9_down.wav"], up = ["Digit9_up.wav"] }
+End = { down = ["End_down.wav"], up = ["End_up.wav"] }
+Enter = { down = ["Enter_down.wav"], up = ["Enter_up.wav"] }
+Equal = { down = ["Equal_down.wav"], up = ["Equal_up.wav"] }
+Escape = { down = ["Escape_down.wav"], up = ["Escape_up.wav"] }
+F1 = { down = ["F1_down.wav"], up = ["F1_up.wav"] }
+F10 = { down = ["F10_down.wav"], up = ["F10_up.wav"] }
+F11 = { down = ["F11_down.wav"], up = ["F11_up.wav"] }
+F12 = { down = ["F12_down.wav"], up = ["F12_up.wav"] }
+F2 = { down = ["F2_down.wav"], up = ["F2_up.wav"] }
+F3 = { down = ["F3_down.wav"], up = ["F3_up.wav"] }
+F4 = { down = ["F4_down.wav"], up = ["F4_up.wav"] }
+F5 = { down = ["F5_down.wav"], up = ["F5_up.wav"] }
+F6 = { down = ["F6_down.wav"], up = ["F6_up.wav"] }
+F7 = { down = ["F7_down.wav"], up = ["F7_up.wav"] }
+F8 = { down = ["F8_down.wav"], up = ["F8_up.wav"] }
+F9 = { down = ["F9_down.wav"], up = ["F9_up.wav"] }
+Home = { down = ["Home_down.wav"], up = ["Home_up.wav"] }
+Insert = { down = ["Insert_down.wav"], up = ["Insert_up.wav"] }
+KeyA = { down = ["KeyA_down.wav"], up = ["KeyA_up.wav"] }
+KeyB = { down = ["KeyB_down.wav"], up = ["KeyB_up.wav"] }
+KeyC = { down = ["KeyC_down.wav"], up = ["KeyC_up.wav"] }
+KeyD = { down = ["KeyD_down.wav"], up = ["KeyD_up.wav"] }
+KeyE = { down = ["KeyE_down.wav"], up = ["KeyE_up.wav"] }
+KeyF = { down = ["KeyF_down.wav"], up = ["KeyF_up.wav"] }
+KeyG = { down = ["KeyG_down.wav"], up = ["KeyG_up.wav"] }
+KeyH = { down = ["KeyH_down.wav"], up = ["KeyH_up.wav"] }
+KeyI = { down = ["KeyI_down.wav"], up = ["KeyI_up.wav"] }
+KeyJ = { down = ["KeyJ_down.wav"], up = ["KeyJ_up.wav"] }
+KeyK = { down = ["KeyK_down.wav"], up = ["KeyK_up.wav"] }
+KeyL = { down = ["KeyK_down.wav"], up = ["KeyK_up.wav"] }
+KeyM = { down = ["KeyM_down.wav"], up = ["KeyM_up.wav"] }
+KeyN = { down = ["KeyN_down.wav"], up = ["KeyN_up.wav"] }
+KeyO = { down = ["KeyO_down.wav"], up = ["KeyO_up.wav"] }
+KeyP = { down = ["KeyP_down.wav"], up = ["KeyP_up.wav"] }
+KeyQ = { down = ["KeyQ_down.wav"], up = ["KeyQ_up.wav"] }
+KeyR = { down = ["KeyR_down.wav"], up = ["KeyR_up.wav"] }
+KeyS = { down = ["KeyS_down.wav"], up = ["KeyS_up.wav"] }
+KeyT = { down = ["KeyT_down.wav"], up = ["KeyT_up.wav"] }
+KeyU = { down = ["KeyU_down.wav"], up = ["KeyU_up.wav"] }
+KeyV = { down = ["KeyV_down.wav"], up = ["KeyV_up.wav"] }
+KeyW = { down = ["KeyW_down.wav"], up = ["KeyW_up.wav"] }
+KeyX = { down = ["KeyX_down.wav"], up = ["KeyX_up.wav"] }
+KeyY = { down = ["KeyY_down.wav"], up = ["KeyY_up.wav"] }
+KeyZ = { down = ["KeyZ_down.wav"], up = ["KeyZ_up.wav"] }
+MetaLeft = { down = ["MetaLeft_down.wav"], up = ["MetaLeft_up.wav"] }
+MetaRight = { down = ["MetaRight_down.wav"], up = ["MetaRight_up.wav"] }
+Minus = { down = ["Minus_down.wav"], up = ["Minus_up.wav"] }
+NumLock = { down = ["NumLock_down.wav"], up = ["NumLock_up.wav"] }
+Numpad0 = { down = ["Numpad0_down.wav"], up = ["Numpad0_up.wav"] }
+Numpad1 = { down = ["ArrowLeft_down.wav"], up = ["ArrowLeft_up.wav"] }
+Numpad2 = { down = ["ArrowDown_down.wav"], up = ["ArrowDown_up.wav"] }
+Numpad3 = { down = ["ArrowRight_down.wav"], up = ["ArrowRight_up.wav"] }
+Numpad4 = { down = ["Delete_down.wav"], up = ["Delete_up.wav"] }
+Numpad5 = { down = ["End_down.wav"], up = ["End_up.wav"] }
+Numpad6 = { down = ["Numpad6_down.wav"], up = ["Numpad6_up.wav"] }
+Numpad7 = { down = ["Insert_down.wav"], up = ["Insert_up.wav"] }
+Numpad8 = { down = ["Home_down.wav"], up = ["Home_up.wav"] }
+Numpad9 = { down = ["Numpad9_down.wav"], up = ["Numpad9_up.wav"] }
+NumpadAdd = { down = ["Backspace_down.wav"], up = ["Backspace_up.wav"] }
+NumpadDecimal = { down = ["ArrowUp_down.wav"], up = ["ArrowUp_up.wav"] }
+NumpadDivide = { down = ["NumpadDivide_down.wav"], up = ["NumpadDivide_up.wav"] }
+NumpadEnter = { down = ["Enter_down.wav"], up = ["Enter_up.wav"] }
+NumpadMultiply = { down = ["NumpadMultiply_down.wav"], up = ["NumpadMultiply_up.wav"] }
+NumpadSubtract = { down = ["Minus_down.wav"], up = ["Minus_up.wav"] }
+PageDown = { down = ["Numpad6_down.wav"], up = ["Numpad6_up.wav"] }
+PageUp = { down = ["Numpad9_down.wav"], up = ["Numpad9_up.wav"] }
+Pause = { down = ["NumpadMultiply_down.wav"], up = ["NumpadMultiply_up.wav"] }
+Period = { down = ["Period_down.wav"], up = ["Period_up.wav"] }
+PrintScreen = { down = ["NumLock_down.wav"], up = ["NumLock_up.wav"] }
+Quote = { down = ["Quote_down.wav"], up = ["Quote_up.wav"] }
+ScrollLock = { down = ["NumpadDivide_down.wav"], up = ["NumpadDivide_up.wav"] }
+Semicolon = { down = ["Semicolon_down.wav"], up = ["Semicolon_up.wav"] }
+ShiftLeft = { down = ["ShiftLeft_down.wav"], up = ["ShiftLeft_up.wav"] }
+ShiftRight = { down = ["Numpad0_down.wav"], up = ["Numpad0_up.wav"] }
+Slash = { down = ["Slash_down.wav"], up = ["Slash_up.wav"] }
+Space = { down = ["Space_down.wav"], up = ["Space_up.wav"] }
+Tab = { down = ["Tab_down.wav"], up = ["Tab_up.wav"] }
+
+# Small, because every key already has its own sound.
+[variation]
+pitch_percent = 1.5
+volume_percent = 5

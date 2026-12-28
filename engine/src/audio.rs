@@ -211,6 +211,7 @@ mod tests {
                 sound: 0,
                 speed: 1.02,
                 volume: 1.1,
+                tone: 0.7,
             },
             pressed_at: NOW,
         }

@@ -356,7 +356,7 @@ A designed sound is only a set of slider values, so the whole sound fits inside 
 
 **24 switches at launch,** all free. Use only recordings whose licenses also allow commercial use, because the Support button can bring in money.
 
-Brand names such as Cherry MX are trademarks, so each switch gets our own cute name. These are drafts.
+Brand names such as Cherry MX are trademarks, so each switch gets our own cute name. The panel shows the real name small next to it, so people know what they hear (December 28, 2026). These are drafts.
 
 | Our name | Recorded from | Source |
 |---|---|---|
@@ -375,7 +375,7 @@ Brand names such as Cherry MX are trademarks, so each switch gets our own cute n
 | **Clacky** | | |
 | Poppy | Cherry MX Red | Mechvibes |
 | Pepper | Cherry MX Black | kbsim |
-| Cocoa | Cherry MX Brown | kbsim |
+| Cocoa | Cherry MX Brown | Mechvibes |
 | Icicle | Cherry MX Clear | Freesound |
 | Ruby | Gateron Red Ink | kbsim |
 | Radish | Gateron Red | Freesound |
