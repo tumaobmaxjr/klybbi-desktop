@@ -189,38 +189,27 @@ impl App {
             News::Mute => {
                 let on = !self.sounding();
                 self.set_on(on);
-                self.changed_outside_the_panel();
+                self.tell_panel();
             }
-            News::MuteForAnHour => {
-                self.muted_for_now = true;
-                self.set_timer(HOUR_TIMER, HOUR_MS);
-                self.show_icon();
-                self.changed_outside_the_panel();
-            }
+            News::MuteForAnHour => self.obey(ToEngine::MuteForAnHour),
             News::ReleaseSounds => {
-                self.settings.release_sounds = !self.settings.release_sounds;
-                self.tray.show_release_sounds(self.settings.release_sounds);
-                self.save();
-                self.start_preview(SAMPLE);
+                self.obey(ToEngine::SetReleaseSounds(!self.settings.release_sounds));
             }
             News::StartWithWindows => {
-                let _ = startup::set(self.tray.starts_with_windows());
-                // If Windows refused it, the check mark must not say otherwise.
-                self.tray.show_start_with_windows(startup::is_on());
+                self.obey(ToEngine::SetStartWithWindows(
+                    self.tray.starts_with_windows(),
+                ));
             }
             News::LookForUpdates => {
-                self.settings.look_for_updates = self.tray.looks_for_updates();
-                self.save();
-                self.changed_outside_the_panel();
+                self.obey(ToEngine::SetLookForUpdates(!self.settings.look_for_updates));
             }
             News::Newest(version) => {
                 self.settings.newest = version;
                 self.settings.looked_on = today();
                 self.save();
-                self.changed_outside_the_panel();
+                self.tell_panel();
             }
-            // SAFETY: only ends the message loop of this thread.
-            News::Exit => unsafe { PostQuitMessage(0) },
+            News::Exit => self.obey(ToEngine::Exit),
             News::Loaded(id, profile) => self.change_switch(id, *profile),
             News::FromPanel(message) => self.obey(message),
             News::PanelClosed(number) => {
@@ -250,6 +239,31 @@ impl App {
             ToEngine::Understood => self.settings.understood = true,
             // Comes back as `News::Loaded`.
             ToEngine::Pick(_) => {}
+            ToEngine::MuteForAnHour => {
+                self.muted_for_now = true;
+                self.set_timer(HOUR_TIMER, HOUR_MS);
+                self.show_icon();
+                self.tell_panel();
+            }
+            ToEngine::SetReleaseSounds(on) => {
+                self.settings.release_sounds = on;
+                self.tray.show_release_sounds(on);
+                self.tell_panel();
+                self.start_preview(SAMPLE);
+            }
+            ToEngine::SetStartWithWindows(on) => {
+                let _ = startup::set(on);
+                // If Windows refused it, the menu and the panel must not say otherwise.
+                self.tray.show_start_with_windows(startup::is_on());
+                self.tell_panel();
+            }
+            ToEngine::SetLookForUpdates(on) => {
+                self.settings.look_for_updates = on;
+                self.tray.show_look_for_updates(on);
+                self.tell_panel();
+            }
+            // SAFETY: only ends the message loop of this thread.
+            ToEngine::Exit => unsafe { PostQuitMessage(0) },
         }
         self.save();
     }
@@ -311,11 +325,14 @@ impl App {
             switches: self.switches.clone(),
             first_time: !self.settings.understood,
             newer: newer.filter(|_| self.settings.look_for_updates),
+            release_sounds: self.settings.release_sounds,
+            start_with_windows: startup::is_on(),
+            look_for_updates: self.settings.look_for_updates,
         }
     }
 
-    /// The panel already knows about its own changes.
-    fn changed_outside_the_panel(&self) {
+    /// Not needed after a change that the panel already shows by itself.
+    fn tell_panel(&self) {
         if let Some((_, panel)) = &self.panel {
             panel.send(ToPanel::Changed(self.state()));
         }
@@ -368,7 +385,7 @@ impl Handler for App {
                 self.muted_for_now = false;
                 self.stop_timer(HOUR_TIMER);
                 self.show_icon();
-                self.changed_outside_the_panel();
+                self.tell_panel();
             }
             (WM_TIMER, UPDATE_TIMER) => {
                 self.look_for_updates();

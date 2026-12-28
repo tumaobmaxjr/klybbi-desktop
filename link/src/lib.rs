@@ -26,6 +26,9 @@ pub struct State {
     pub first_time: bool,
     /// There is a newer version.
     pub newer: Option<Version>,
+    pub release_sounds: bool,
+    pub start_with_windows: bool,
+    pub look_for_updates: bool,
 }
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
@@ -37,8 +40,8 @@ pub struct SwitchInfo {
     pub group: Group,
 }
 
-/// Each group has its own color.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+/// Each group has its own color. The list of switches is in this order.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Serialize, Deserialize)]
 pub enum Group {
     Creamy,
     Thocky,
@@ -102,6 +105,12 @@ pub enum ToEngine {
     Pick(String),
     /// The explanation for new users was read.
     Understood,
+    MuteForAnHour,
+    SetReleaseSounds(bool),
+    SetStartWithWindows(bool),
+    SetLookForUpdates(bool),
+    /// Ends Klybbi, and the panel with it.
+    Exit,
 }
 
 /// Writes one message.
