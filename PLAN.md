@@ -200,21 +200,22 @@ Clicking the Klybbi icon near the clock opens a small panel just above the taskb
 
 ```text
 +--------------------------+
-| Klybbi        ...  [ On ]|
+| Klybbi        ...  ( On )|
 | Creamy                   |
 | (s) Custard   NK Cream   |
 | Thocky                   |
 | (s) Bamboo    Holy Panda |
-|[(s) Plum      Topre     ]|
+|((s) Plum      Topre     )|
 | Clacky                 | |
 | (s) Cocoa     MX Brown | |
-| ------------------------ |
-| Volume   ------o----     |
+|                          |
+| <))  ---------o----      |
 +--------------------------+
         taskbar    ^  (o)  clock
 ```
 
-- `(s)` is a small drawn switch, the same one as on the website. Only the chosen one shows its color.
+- `(s)` is a small drawn switch. Only the chosen one shows its color.
+- `<))` is a loudspeaker. It is crossed out while Klybbi is quiet, and shows how loud it is while the volume changes.
 - **Only three things are on the panel:** on/off, the switches and the volume. The three dots open a small **settings page** in the same place, with what is also in the right-click menu, because people didn't find that menu (December 28, 2026). A bigger **Settings** window comes with the first thing that needs it: tone, Stereo and 3D, visualizer, play through, rules, customize keys and the Sound Maker.
 - **Left-click** the icon to open or close the panel. **Right-click** for Mute, Mute for 1 hour, Release sounds, Start with Windows, Look for updates and Exit.
 - Clicking outside the panel or pressing Esc closes it.
@@ -1046,28 +1047,36 @@ Unfinished work stays on its own branch. `develop` should always start and run, 
 
 ## 17. Design
 
-Minimalist: black, white and gray, with one quiet color that comes from the chosen switch. Color always means sound.
+Minimalist: white or black, light gray boxes, and one color that comes from the chosen switch. Color always means sound. The website got this look first, and the app follows it (December 28, 2026).
 
 | Role | Light | Dark |
 |---|---|---|
-| Background | `#F4F4F5` | `#111112` |
-| Panel and keys | `#FFFFFF` | `#1B1B1D` |
-| Text and main button | `#18181A` | `#F2F2F3` |
-| Quiet text | `#65656B` | `#A0A0A7` |
-| Thin lines | `#E3E3E6` | `#303034` |
-| Creamy group, warm sand | `#8C6A2E` | `#DDBB7C` |
-| Thocky group, soft violet | `#6E6A9E` | `#A9A4DA` |
-| Clicky group, dusty blue | `#3A76A6` | `#86BCE6` |
-| Clacky group, muted red | `#B8505A` | `#E79199` |
-| Quiet and special group, gray | `#65656B` | `#A0A0A7` |
+| Background | `#FFFFFF` | `#000000` |
+| Box | `#F5F5F7` | `#161617` |
+| On a box: a key, the chosen switch | `#FFFFFF` | `#3A3A3D` |
+| Text and main button | `#1D1D1F` | `#F5F5F7` |
+| Quiet text and icons | `#6E6E73` | `#A1A1A6` |
+| Lines, empty part of a slider | `#D2D2D7` | `#424245` |
+| Creamy group, yellow | `#B27900` | `#FFCF5C` |
+| Thocky group, violet | `#6450D6` | `#B9ABFF` |
+| Clicky group, blue | `#0B6BBD` | `#8ECBFF` |
+| Clacky group, red | `#CC3D47` | `#FF9D95` |
+| Quiet and special group, gray | `#6E6E73` | `#A1A1A6` |
 
+- **Lit:** a pressed key and the on/off button have the group's dark mode color in both modes, with `#1D1D1F` letters. Gray is `#C7C7CC` there.
 - Each of the 5 sound groups has one color, and switches in a group share it.
 - Only one color shows at a time: on the chosen switch, pressed keys and the on/off button.
+- The group colors are for drawings, never for text, because some are too light to read.
 - People who make their own sound can pick its color.
 - Always show the switch name too, so nobody has to rely on color.
-- No gradients, shadows or decoration. Leave plenty of empty space.
-- One font, two weights: regular and medium.
-- Text contrast is at least 4.5:1.
+- **Buttons** are fully round, without a line around them. The main one is black in light mode and white in dark mode.
+- **Boxes** have round corners and no line: 28 on the website, 16 in the panel.
+- **The chosen switch** lies on a raised field that slides to the next one. The other names are quiet.
+- **Sliders** are a thin line with a round white handle. The volume is gray, because it is not about how a sound is.
+- The only shadows are small ones, under the chosen switch and the handle of a slider, and under the website's keyboard. No other decoration. Leave plenty of empty space.
+- Nothing slides or bounces for people who turned off animations.
+- One font. The app uses regular and medium, and the website also has semibold titles.
+- Text contrast is at least 4.5:1, and drawings have at least 3:1. Quiet text never lies on a raised field in dark mode.
 - The app and website share these colors and follow the person's light or dark setting.
 - The mascot is one flat shape with two eyes: black in light mode, white in dark mode. No mouth, key or shading. It gets squished when a key is pressed, and is gray with closed eyes while muted.
 - The logo and the app icon are the black mascot on a sand square with round corners (`installer/klybbi.svg`). The icon beside the clock is only the mascot.
