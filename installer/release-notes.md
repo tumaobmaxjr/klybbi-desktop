@@ -4,7 +4,7 @@ Klybbi plays a mechanical switch sound on every key press, in any Windows progra
 
 ## What it does
 
-- Eight switches, all recorded from real ones: Custard, Bamboo, Plum, Cocoa, Onyx, Pepper, Bluebird and Thunder
+- 18 switches, all recorded from real ones, from soft and creamy to loud and clicky
 - A sound when you press a key and one when you let go, a little different each time
 - A small panel beside the clock with the switches and the volume. The three dots open the settings.
 - It never saves or sends what you type. The [code](https://github.com/tumaobmaxjr/klybbi-desktop#is-it-a-keylogger) is public, so everyone can check that.
