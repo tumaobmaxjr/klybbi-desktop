@@ -200,12 +200,14 @@ Clicking the Klybbi icon near the clock opens a small panel just above the taskb
 
 ```text
 +--------------------------+
-| Klybbi            [ On ] |
-|                          |
-| (s) Bamboo        Thocky |
-|[(s) Custard       Creamy]|
-| (s) Pepper        Clacky |
-| (s) Thunder       Clicky |
+| Klybbi        ...  [ On ]|
+| Creamy                   |
+| (s) Custard   NK Cream   |
+| Thocky                   |
+| (s) Bamboo    Holy Panda |
+|[(s) Plum      Topre     ]|
+| Clacky                 | |
+| (s) Cocoa     MX Brown | |
 | ------------------------ |
 | Volume   ------o----     |
 +--------------------------+
@@ -213,12 +215,12 @@ Clicking the Klybbi icon near the clock opens a small panel just above the taskb
 ```
 
 - `(s)` is a small drawn switch, the same one as on the website. Only the chosen one shows its color.
-- **Only three things are on the panel:** on/off, the switches and the volume. Everything else goes in the right-click menu or in a **Settings** window, which comes with the first thing that needs it: tone, Stereo and 3D, visualizer, play through, rules, customize keys and the Sound Maker.
-- **Left-click** the icon to open or close the panel. **Right-click** for Mute, Mute for 1 hour, Release sounds, Settings (later) and Exit.
+- **Only three things are on the panel:** on/off, the switches and the volume. The three dots open a small **settings page** in the same place, with what is also in the right-click menu, because people didn't find that menu (December 28, 2026). A bigger **Settings** window comes with the first thing that needs it: tone, Stereo and 3D, visualizer, play through, rules, customize keys and the Sound Maker.
+- **Left-click** the icon to open or close the panel. **Right-click** for Mute, Mute for 1 hour, Release sounds, Start with Windows, Look for updates and Exit.
 - Clicking outside the panel or pressing Esc closes it.
 - Picking a switch plays a short preview.
-- When there are more switches than fit, the list scrolls and is grouped by sound: Creamy, Thocky, Clacky, Clicky and Quiet.
-- The mouse wheel changes the volume while the pointer is over the panel.
+- The panel never gets longer with more switches. The list is grouped by sound: Creamy, Thocky, Clacky, Clicky and Quiet. It scrolls, and opens at the chosen switch.
+- The mouse wheel scrolls the list, and changes the volume while the pointer is over the slider.
 - When Klybbi is quiet because of a rule, the panel says why, such as "Muted: microphone in use".
 - **3D** shows a small "best with headphones" note. If speakers are in use, Klybbi suggests Stereo but lets the user choose.
 - The panel works with the keyboard alone and with Windows Narrator, and follows the Windows light or dark theme.

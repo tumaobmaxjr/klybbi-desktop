@@ -40,6 +40,21 @@ pub fn key(ui: &Ui, place: Rect, name: &str, word: &str, look: &Look) -> Respons
             Look::Toggle(on, _) => Some(*on),
         },
     );
+    draw_key(ui.painter(), place, word, look, &response, colors);
+    if response.has_focus() {
+        focus(ui.painter(), place, colors);
+    }
+    response
+}
+
+fn draw_key(
+    painter: &Painter,
+    place: Rect,
+    word: &str,
+    look: &Look,
+    response: &Response,
+    colors: &Colors,
+) {
     let (on, fill, content) = match look {
         Look::Toggle(true, color) => (true, *color, colors.key),
         _ => (false, colors.key, colors.text),
@@ -51,7 +66,6 @@ pub fn key(ui: &Ui, place: Rect, name: &str, word: &str, look: &Look) -> Respons
     } else {
         colors.line
     };
-    let painter = ui.painter();
     let shown = if on || response.is_pointer_button_down_on() {
         let down = place.with_min_y(place.min.y + TRAVEL);
         painter.rect(
@@ -71,10 +85,6 @@ pub fn key(ui: &Ui, place: Rect, name: &str, word: &str, look: &Look) -> Respons
     };
     let at = shown.center();
     painter.text(at, Align2::CENTER_CENTER, word, medium(SMALL), content);
-    if response.has_focus() {
-        focus(painter, place, colors);
-    }
-    response
 }
 
 /// A place to click. `on` is `None` if it can't be on or off.
@@ -89,13 +99,77 @@ fn button(ui: &Ui, place: Rect, name: &str, on: Option<bool>) -> Response {
     response
 }
 
+/// Three dots that open the settings.
+pub fn dots(ui: &Ui, place: Rect, name: &str) -> Response {
+    let colors = colors(ui);
+    let response = button(ui, place, name, None);
+    let painter = ui.painter();
+    let color = if response.hovered() {
+        colors.text
+    } else {
+        colors.quiet
+    };
+    for x in [-5.0, 0.0, 5.0] {
+        painter.circle_filled(place.center() + vec2(x, 0.0), 1.5, color);
+    }
+    if response.has_focus() {
+        focus(painter, place.shrink(2.0), colors);
+    }
+    response
+}
+
+/// An arrow to the left, and the name of the page that is open.
+pub fn back(ui: &Ui, place: Rect, page: &str) -> Response {
+    let colors = colors(ui);
+    let response = button(ui, place, "Back", None);
+    let painter = ui.painter();
+    if response.hovered() {
+        painter.rect_filled(place, ROUND, colors.key);
+    }
+    let tip = pos2(place.left() + 16.0, place.center().y);
+    let arrow = [vec2(5.0, -5.0), vec2(0.0, 0.0), vec2(5.0, 5.0)].map(|to| tip + to);
+    painter.line(arrow.into(), Stroke::new(1.5, colors.text));
+    let at = place.left_center() + vec2(38.0, 0.0);
+    painter.text(at, Align2::LEFT_CENTER, page, medium(TEXT), colors.text);
+    if response.has_focus() {
+        focus(painter, place.shrink(4.0), colors);
+    }
+    response
+}
+
+/// A line of the settings. The whole line can be clicked. `on` is `None` if it only does
+/// something, such as "Exit Klybbi".
+pub fn setting(ui: &mut Ui, height: f32, name: &str, on: Option<bool>) -> Response {
+    let place = row(ui, height);
+    let colors = colors(ui);
+    let response = button(ui, place, name, on);
+    let painter = ui.painter();
+    if response.hovered() {
+        painter.rect_filled(place, ROUND, colors.key);
+    }
+    let at = place.left_center() + vec2(10.0, 0.0);
+    painter.text(at, Align2::LEFT_CENTER, name, regular(TEXT), colors.text);
+    if let Some(on) = on {
+        let middle = pos2(place.right() - 26.0, place.center().y);
+        let key = Rect::from_center_size(middle, vec2(40.0, 24.0));
+        // Not in the color of the switch, because that color means sound.
+        let look = Look::Toggle(on, colors.text);
+        let word = if on { "On" } else { "Off" };
+        draw_key(painter, key, word, &look, &response, colors);
+    }
+    if response.has_focus() {
+        focus(painter, place.shrink(4.0), colors);
+    }
+    response
+}
+
 /// A switch in the list, as on the website: a small drawn switch and its name. Only the
-/// chosen one has its color.
+/// chosen one has its color. `real` is the switch that was recorded.
 pub fn switch_row(
     ui: &Ui,
     place: Rect,
     name: &str,
-    group: &str,
+    real: &str,
     chosen: bool,
     color: Color32,
 ) -> Response {
@@ -105,6 +179,8 @@ pub fn switch_row(
     if chosen {
         let line = Stroke::new(1.0, colors.line);
         painter.rect(place, ROUND, colors.key, line, StrokeKind::Inside);
+    } else if response.hovered() {
+        painter.rect_filled(place, ROUND, colors.key);
     }
     let (stem, cap) = if chosen {
         (color, colors.text)
@@ -118,25 +194,13 @@ pub fn switch_row(
     let down = response.is_pointer_button_down_on();
     draw_switch(painter, drawing, [colors.line, stem, cap], down);
 
-    let (font, words) = if chosen {
-        (medium(TEXT), colors.text)
-    } else if response.hovered() {
-        (regular(TEXT), colors.text)
-    } else {
-        (regular(TEXT), colors.quiet)
-    };
+    let font = if chosen { medium } else { regular }(TEXT);
     let at = place.left_center() + vec2(38.0, 0.0);
-    painter.text(at, Align2::LEFT_CENTER, name, font, words);
+    painter.text(at, Align2::LEFT_CENTER, name, font, colors.text);
     let at = place.right_center() - vec2(10.0, 0.0);
-    painter.text(
-        at,
-        Align2::RIGHT_CENTER,
-        group,
-        regular(SMALL),
-        colors.quiet,
-    );
+    painter.text(at, Align2::RIGHT_CENTER, real, regular(SMALL), colors.quiet);
     if response.has_focus() {
-        focus(painter, place.shrink(2.0), colors);
+        focus(painter, place.shrink(4.0), colors);
     }
     response
 }

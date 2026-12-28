@@ -154,9 +154,8 @@ impl Tray {
         self.start_with_windows.set_checked(on);
     }
 
-    /// What the check mark says. A click has already changed it.
-    pub fn looks_for_updates(&self) -> bool {
-        self.look_for_updates.is_checked()
+    pub fn show_look_for_updates(&self, on: bool) {
+        self.look_for_updates.set_checked(on);
     }
 
     pub fn place(&self) -> Option<Place> {
