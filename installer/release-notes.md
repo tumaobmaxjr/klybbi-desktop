@@ -1,10 +1,21 @@
 Klybbi plays a mechanical switch sound on every key press, in any Windows program. It is free, without ads or an account.
 
-**This is the first version, and an early one.** It has hardly been tried on other PCs yet. If something doesn't work, please [tell us](https://github.com/tumaobmaxjr/klybbi-desktop/issues/new/choose).
+**This is still an early version.** It has hardly been tried on other PCs yet. If something doesn't work, please [tell us](https://github.com/tumaobmaxjr/klybbi-desktop/issues/new/choose).
+
+## New in 0.1.1
+
+Ten more switches, so there are 18 now:
+
+- **Creamy:** Cookie, Fluff and Grape
+- **Thocky:** Lagoon, Midnight and Raindrop
+- **Clacky:** Poppy and Ruby
+- **Clicky:** Boing and Glacier
+
+Do you have 0.1.0? Klybbi finds this version within a day, and its panel shows a button. You don't need to download anything here.
 
 ## What it does
 
-- 18 switches, all recorded from real ones, from soft and creamy to loud and clicky
+- 18 switches, all recorded from real ones
 - A sound when you press a key and one when you let go, a little different each time
 - A small panel beside the clock with the switches and the volume. The three dots open the settings.
 - It never saves or sends what you type. The [code](https://github.com/tumaobmaxjr/klybbi-desktop#is-it-a-keylogger) is public, so everyone can check that.
