@@ -128,7 +128,7 @@ klybbi-desktop/
 klybbi-web/
 ├── CLAUDE.md
 ├── .claude/skills/
-├── .github/workflows/    # Automated checks (Vercel handles deploys)
+├── .github/workflows/    # Automated checks
 ├── src/                  # Svelte site, including /privacy and /terms
 ├── legal/                # Official Terms and Privacy text, with dates
 ├── static/profiles/      # Demo sound packs
@@ -316,7 +316,7 @@ A designed sound is only a set of slider values, so the whole sound fits inside 
 3. **Add to Klybbi** opens the Windows app, which shows the name, plays a preview and asks before saving.
 
 - Works only for sounds made in **Design**. Recordings and imported sounds are shared as a file.
-- Put the values after the `#` in the link. Browsers don't send that part to the server, so Vercel never receives it.
+- Put the values after the `#` in the link. Browsers don't send that part to the server, so our host never receives it.
 - Each link has a version number, so old links keep working after an update.
 - Treat every link as untrusted: check each value, limit the name length and never run anything from it.
 - The app and website must make the same sound, so both use the sound design code in `core/`. The website runs it as WebAssembly.
@@ -457,13 +457,13 @@ The groups are a first guess. Set them by listening.
 | Site | SvelteKit, TypeScript, Vite |
 | Sound | Web Audio API, plus the sound design code from `core/` as WebAssembly |
 | Tests | Vitest and Playwright |
-| Hosting | Vercel |
+| Hosting | Cloudflare Pages |
 
 - No server is needed for versions 1 and 2. Build it as a static SvelteKit site with `adapter-static`.
-- Connect the web repo to Vercel. The production branch is `main`. `develop` and every other branch get a preview link that visitors don't see.
+- The live site is built from `main`. A merge doesn't put it online: that is one command, only after your yes. The website's `CLAUDE.md` has it.
 - Keep the installer on GitHub Releases, which is free, and link to it from the website.
 - Beside the download button, show a picture of the Windows warning and explain it in two sentences (section 18).
-- Start on Vercel's free Hobby plan, which is only for non-commercial use. A free app with no ads fits that. Donations are probably fine too: people in Vercel's forum quote its rules saying so, but the rules page we read on December 26, 2026 doesn't mention them. Ask Vercel before the Support button goes on the website. Before adding affiliate links, move to the paid plan or another host.
+- It runs on the free plan of Cloudflare Pages (December 28, 2026). It started on Vercel, but Vercel's free plan is only for non-commercial use, and it wasn't clear if a Support page fits that. The old address, klybbi-web.vercel.app, stays and leads to the new one.
 - Browsers block sound until the visitor interacts, so start with a "Click to try" button.
 - The first thing on the page is a large keyboard that reacts as you type, with a switch picker and the tone dial beside it. Trying it comes before any marketing text.
 - The Design sliders and **Copy link** from the test demo stay on the site. Anyone can make and share a sound for free, and using it in every app needs Klybbi.
@@ -662,7 +662,7 @@ npm run build
 - **Rust helpers:** `cargo-nextest`, `cargo-deny`, `bacon`
 - **Sound:** Audacity
 - **Automation:** GitHub Actions, using a Windows runner for the desktop app
-- **Web hosting:** Vercel
+- **Web hosting:** Cloudflare Pages
 - **Installer:** Velopack
 - **Test early:** make a simple installer at milestone 2, to confirm that key listening, start with Windows and `klybbi://` links work after a normal install
 
@@ -745,10 +745,10 @@ Read each one's `SKILL.md` and scripts before installing. The ones for milestone
 - [ ] The 24 cute switch names (section 4)
 - [x] Where to get it: **our own website, without the Microsoft Store**
 - [x] Signing certificate: **not now**, because there is no budget
-- [x] Website host: **Vercel's free plan** (decided December 28, 2026)
+- [x] Website host: **the free plan of Cloudflare Pages** (decided December 28, 2026, after a short time on Vercel)
 - [x] Support: **an optional button on the website and in the About window** (section 18)
 - [x] Open source or private code: **open source, GPL-3.0** (decided December 28, 2026, section 18)
-- [ ] Buy klybbi.com, or start with the free klybbi.vercel.app
+- [x] Web address: **klybbi.pages.dev**, which is free (December 28, 2026). klybbi.com can come later.
 - [x] Mascot: **a simple blob with two eyes that gets squished as you type** (section 17). Not a keycap with a smile, because Keeby has that.
 - [ ] Look for logos that are too similar to the mascot before launch
 - [ ] Contact email for privacy and support questions
@@ -772,7 +772,7 @@ Still to do:
 
 - [ ] Search the official trademark records for software. Look first at **Klubby**, filed in the US in 2022 for a phone app.
 - [ ] Register klybbi.com, once the trademark check is clear
-- [ ] Take the GitHub and Vercel names
+- [ ] Take the GitHub name
 
 We dropped our first name, Clacklet, because [a free Windows keyboard app](https://github.com/buraktcam/clacklet) already uses it.
 
@@ -922,7 +922,7 @@ This is a plan, not legal advice. A lawyer check is best. If there is no budget 
 | **Your own sounds** | Stored in `Documents\Klybbi Sounds` and kept after uninstalling. If Windows backs up Documents to OneDrive, they are copied there too. Explain how to delete them. |
 | **Internet** | One use only: the part of Klybbi that never hears keys asks GitHub for the newest version, once a day, and downloads it when the user asks. This can be turned off with **Look for updates**. Typing is never part of it. |
 | **Crash reports** | Never sent automatically. The user can choose to attach a log, and the log never contains keys. |
-| **Website** | Typing in the demo stays in the browser. Vercel, our host, receives visitor details such as IP addresses. |
+| **Website** | Typing in the demo stays in the browser. Cloudflare, our host, receives visitor details such as IP addresses. |
 | **Shared links** | The sound settings are inside the link itself. The website never receives them. |
 | **Downloading** | GitHub sends the installer and updates under its own privacy rules. We only see how many downloads there were. |
 | **Support** | The button opens our `/support` page. The person's bank or e-wallet, or Ko-fi and PayPal, handles the payment. We may see a name, an amount, an email and a message, never card numbers. |
@@ -953,7 +953,6 @@ The community library in version 2 needs extra terms: upload rules, copyright re
 
 - **Philippines, if Klybbi is run from there:** the Data Privacy Act of 2012 (RA 10173), which includes the right to be informed.
 - **EU and UK visitors:** GDPR may apply. It treats IP addresses as personal data and lists what a privacy page must say.
-- **Vercel:** makes the site owner responsible for telling visitors how their data is used.
 
 ### Privacy checks before every release
 
@@ -974,7 +973,7 @@ The community library in version 2 needs extra terms: upload rules, copyright re
 
 ### Sources
 
-- [Vercel Privacy Notice](https://vercel.com/legal/privacy-notice)
+- [Cloudflare's privacy policy](https://www.cloudflare.com/privacypolicy/)
 - [Data Privacy Act of 2012](https://www.privacy.gov.ph/data-privacy-act/)
 - [European Commission: what GDPR covers](https://commission.europa.eu/law/law-topic/data-protection/information-business-and-organisations/application-gdpr_en)
 - [GDPR Article 13: what to tell people](https://gdpr-info.eu/art-13-gdpr/)
@@ -1003,7 +1002,7 @@ feat/tone-dial --> develop --> main --> v1.0.0
 1. Start a branch from `develop`.
 2. Build it in small commits.
 3. Open a pull request into `develop`. The checks run automatically.
-4. Test it by typing on the app, or by opening the Vercel preview.
+4. Test it by typing on the app, or by opening the website on your own PC.
 5. Squash and merge, then delete the branch.
 
 Unfinished work stays on its own branch. `develop` should always start and run, even though it isn't released.
@@ -1020,7 +1019,7 @@ Unfinished work stays on its own branch. `develop` should always start and run, 
 | Repo | What happens then |
 |---|---|
 | Windows app | Start the **Installer** workflow on GitHub by hand, on the tag. It builds the installer, tries it and keeps the files for 7 days. Scan exactly those files, then publish them as a release with the text in `installer/release-notes.md`. |
-| Website | Merging into `main` updates the live site |
+| Website | After the merge into `main`, put it online on Cloudflare |
 
 **What an update needs:** the version in `Cargo.toml` is higher than before and has only numbers, such as `1.0.1`. The release on GitHub has these three files from `target\installer`, and is marked as the latest: `Klybbi-Setup.exe`, `packed\Klybbi-1.0.1-full.nupkg` and `packed\releases.win.json`. Klybbi finds them within a day. Turn on two-step login for GitHub, because whoever can publish there can change Klybbi on everyone's PC.
 
@@ -1043,7 +1042,7 @@ Unfinished work stays on its own branch. `develop` should always start and run, 
 - Claude never merges into `main`, tags or publishes a release without asking first.
 - Never commit passwords, keys or `.env` files.
 - Keep long raw recordings out of git. Commit only the finished WAV files.
-- Set `develop` as the default branch on GitHub, so pull requests go there. In Vercel, confirm that the production branch is `main`.
+- Set `develop` as the default branch on GitHub, so pull requests go there.
 - Both branches of `klybbi-desktop` are protected on GitHub: changes only through a pull request with passing checks, and no force-push or deletion. Set up and tested on December 26, 2026. Do the same for `klybbi-web`.
 
 ## 17. Design
@@ -1132,8 +1131,8 @@ An optional button for people who want to say thanks.
 
 | Need | Choice | Cost |
 |---|---|---|
-| Website | Vercel's free Hobby plan | $0 |
-| Web address | klybbi-web.vercel.app | $0. klybbi.com is a small yearly cost. |
+| Website | Free plan of Cloudflare Pages | $0 |
+| Web address | klybbi.pages.dev | $0. klybbi.com is a small yearly cost. |
 | Download | GitHub Releases, in `klybbi-desktop` | $0 |
 | Installer and updates | Velopack | $0 |
 | Signing certificate | None for now | $0 |
@@ -1178,7 +1177,7 @@ Windows doesn't know us yet, so people will see one of these:
 - [ ] Support email
 - [ ] QR code tested with ₱1 to ₱20 from GCash, Maya and one bank, by scanning and by using the saved picture
 - [ ] Ko-fi page ready, and one small test tip received
-- [ ] Vercel confirms that a Support button is allowed on the free plan. If not, put the `/support` page on another free host that allows it.
+- [x] The website is on a host where a Support page is allowed: Cloudflare Pages, not Vercel
 - [ ] Terms and Privacy match what the app really does
 - [ ] Someone who has never seen Klybbi installs it without help
 
@@ -1202,7 +1201,7 @@ Ideas that are free too: special sound packs recorded by us, and big new tools. 
 ### Sources
 
 - [SignPath Foundation](https://signpath.org/) and [its conditions](https://signpath.org/terms)
-- [Vercel Hobby plan](https://vercel.com/docs/plans/hobby) and [a Vercel forum answer about donations](https://community.vercel.com/t/regarding-fair-use/392.md)
+- [Cloudflare Pages](https://pages.cloudflare.com/), and why not Vercel: [its free plan](https://vercel.com/docs/plans/hobby) and [a forum answer about donations](https://community.vercel.com/t/regarding-fair-use/392.md)
 - [Ko-fi fees](https://help.ko-fi.com/hc/en-us/articles/360002506494) and [ways to pay](https://help.ko-fi.com/hc/en-us/articles/115003980093-How-do-I-get-paid)
 - [The July 2026 change to QR Ph and InstaPay QR](https://gulfnews.com/your-money/500k-in-real-time-automatic-bills-easier-cash-ins-3-new-philippine-payment-services-explained-1.500626118)
 - [GitHub Sponsors fees and countries](https://docs.github.com/en/sponsors/getting-started-with-github-sponsors/about-github-sponsors)

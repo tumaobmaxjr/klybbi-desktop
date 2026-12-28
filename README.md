@@ -6,7 +6,7 @@ Klybbi plays a mechanical switch sound on every key press, in any Windows progra
 
 **[Download the newest version](https://github.com/tumaobmaxjr/klybbi-desktop/releases/latest)** for Windows 10 and 11. That page also says how to install, update and remove it. It is still an early version, so please tell us what doesn't work.
 
-**[Hear the switches first](https://klybbi-web.vercel.app)** on the website. You can type there, and make your own sound.
+**[Hear the switches first](https://klybbi.pages.dev)** on the website. You can type there, and make your own sound.
 
 - Mechanical switches, all recorded from real ones, a little different each time, as on a real keyboard
 - Made to sound instant, without crackle
