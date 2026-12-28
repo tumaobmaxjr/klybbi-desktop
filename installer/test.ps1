@@ -38,6 +38,8 @@ Test-Within 'opens the panel the first time' 20 { Get-Programs 'panel' }
 Test-Within 'saves its settings' 5 { Test-Path "$settings\settings.toml" }
 
 # As if "Start with Windows" was turned on in the menu.
+# A new Windows may not have this list yet. Klybbi makes it too.
+if (!(Test-Path $startup)) { New-Item $startup -Force | Out-Null }
 Set-ItemProperty $startup $Id "`"$installed\current\klybbi-engine.exe`""
 
 # Uninstalls while Klybbi runs, as most people would.
