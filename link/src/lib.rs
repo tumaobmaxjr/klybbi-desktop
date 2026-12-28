@@ -32,6 +32,8 @@ pub struct State {
 pub struct SwitchInfo {
     pub id: String,
     pub name: String,
+    /// The real switch that was recorded, or empty.
+    pub real: String,
     pub group: Group,
 }
 
