@@ -53,7 +53,7 @@ Rule 2 includes debug prints, error messages, panics and test output: none of th
 
 ## Design
 
-Section 17 of `PLAN.md` decides how the panel looks. The ready-made skill `frontend-design` helps with the rest, but section 17 wins. `.claude/skills/SOURCES.md` says where it comes from.
+Section 17 of `PLAN.md` decides how the panel looks. The ready-made skills `frontend-design` and `ui-ux-pro-max` help with the rest, but section 17 wins. Search `ui-ux-pro-max` with `--domain ux`, `web`, `style`, `color` or `icons`. Its `--design-system` answers are mostly for web pages. `.claude/skills/SOURCES.md` says where both come from and what was left out.
 
 ## Reliability rules
 
