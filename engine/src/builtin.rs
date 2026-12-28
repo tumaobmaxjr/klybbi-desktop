@@ -38,7 +38,9 @@ mod tests {
         assert_eq!(
             names,
             [
-                "bamboo", "bluebird", "cocoa", "custard", "onyx", "pepper", "plum", "thunder"
+                "bamboo", "bluebird", "boing", "cocoa", "cookie", "custard", "fluff", "glacier",
+                "grape", "lagoon", "midnight", "onyx", "pepper", "plum", "poppy", "raindrop",
+                "ruby", "thunder",
             ]
         );
         assert!(load(FIRST).is_some());

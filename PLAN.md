@@ -357,7 +357,7 @@ A designed sound is only a set of slider values, so the whole sound fits inside 
 
 ### Switch library
 
-**24 switches at launch,** all free. Use only recordings whose licenses also allow commercial use, because the Support button can bring in money.
+**25 switches at launch,** all free. 18 are in the app (December 28, 2026), all but the 7 from Freesound. Use only recordings whose licenses also allow commercial use, because the Support button can bring in money.
 
 Brand names such as Cherry MX are trademarks, so each switch gets our own cute name. The panel shows the real name small next to it, so people know what they hear (December 28, 2026). These are drafts.
 
@@ -365,7 +365,7 @@ Brand names such as Cherry MX are trademarks, so each switch gets our own cute n
 |---|---|---|
 | **Creamy** | | |
 | Cookie | EG Oreo | Mechvibes |
-| Grape Jelly | EG Crystal Purple | Mechvibes |
+| Grape | EG Crystal Purple | Mechvibes |
 | Custard | NovelKeys Cream | kbsim |
 | Fluff | Alpaca | kbsim |
 | Butter | Gateron Yellow, modified | Freesound |
@@ -378,6 +378,7 @@ Brand names such as Cherry MX are trademarks, so each switch gets our own cute n
 | **Clacky** | | |
 | Poppy | Cherry MX Red | Mechvibes |
 | Pepper | Cherry MX Black | kbsim |
+| Onyx | Cherry MX Black, on another keyboard | Mechvibes |
 | Cocoa | Cherry MX Brown | Mechvibes |
 | Icicle | Cherry MX Clear | Freesound |
 | Ruby | Gateron Red Ink | kbsim |
@@ -398,7 +399,7 @@ The groups are a first guess. Set them by listening.
 | Source | License | What we must do | What we found |
 |---|---|---|---|
 | Mechvibes built-in packs: 5 switches | CC BY 4.0, confirmed in its sound folder | Credit "Keyboard sounds from Mechvibes (https://mechvibes.com)", say what we changed, and link to the originals | Separate recordings for 86 to 99 of the 104 keys. In all 5 packs, press and release are the same recording cut exactly in half, so listen first and make release sounds if they don't sound right. |
-| kbsim by Thomas Lai: 12 switches | MIT, confirmed for the whole repo | Include the license and credit. The license doesn't mention the recordings separately, so ask the author to confirm. | MP3 files: 5 normal key presses, plus one each for space, enter and backspace |
+| kbsim by Thomas Lai: 12 switches | MIT, confirmed for the whole repo | Include the license and credit. The license doesn't mention the recordings separately. We use them under it, and take them out if the author asks (December 28, 2026). | MP3 files: 5 normal key presses, plus one each for space, enter and backspace |
 | Freesound: 7 switches | CC0, taken from another app's list and not yet confirmed | Nothing required, but credit them anyway | Not checked yet |
 
 **Before using any recording:**
@@ -541,7 +542,7 @@ These numbers are our own starting points, not a proven rule.
 These cost nothing and could change the whole plan, so do them first.
 
 - [ ] Search the official trademark records for Klybbi and close names (section 13)
-- [ ] Ask the kbsim author about the recordings, and open each Freesound page to confirm CC0
+- [ ] Open each Freesound page to confirm CC0
 
 ### Build order
 
