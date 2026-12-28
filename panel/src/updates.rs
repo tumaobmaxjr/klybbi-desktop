@@ -61,7 +61,7 @@ const SOURCE: Source = if cfg!(feature = "local-updates") {
         host: "github.com",
         port: INTERNET_DEFAULT_HTTPS_PORT,
         secure: true,
-        folder: "/tumaobmaxjr/klybbi-releases/releases/latest/download/",
+        folder: "/tumaobmaxjr/klybbi-desktop/releases/latest/download/",
     }
 };
 

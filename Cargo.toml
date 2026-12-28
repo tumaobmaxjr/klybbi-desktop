@@ -6,6 +6,7 @@ members = ["core", "design-wasm", "engine", "link", "panel"]
 version = "0.1.0"
 edition = "2024"
 rust-version = "1.92"
+license = "GPL-3.0-only"
 publish = false
 
 [workspace.lints.rust]

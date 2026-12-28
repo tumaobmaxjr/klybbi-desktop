@@ -144,8 +144,8 @@ klybbi-web/
 - Both repos run automated tests on the same test zips.
 - A format change is made in the Windows repo first, then copied to the web repo.
 - The Windows repo builds the WebAssembly version of the sound design code. The web repo uses a fixed version of it.
-- The website's "Download free" button gets the newest installer from `klybbi-releases`, a public GitHub repo that holds only installers and release notes, never code.
-- `klybbi-desktop` is private for now. Making it public is an open decision (section 18). `klybbi-web` stays private, because it holds the support QR code.
+- The website's "Download free" button gets the newest installer from the releases of `klybbi-desktop` on GitHub.
+- `klybbi-desktop` is public and open source (section 18). `klybbi-web` stays private, because it holds the support QR code.
 
 ## 4. Windows app design
 
@@ -742,7 +742,7 @@ Read each one's `SKILL.md` and scripts before installing. The ones for milestone
 - [x] Signing certificate: **not now**, because there is no budget
 - [x] Website host: **Vercel's free plan** (decided December 28, 2026)
 - [x] Support: **an optional button on the website and in the About window** (section 18)
-- [ ] Open source or private code (section 18)
+- [x] Open source or private code: **open source, GPL-3.0** (decided December 28, 2026, section 18)
 - [ ] Buy klybbi.com, or start with the free klybbi.vercel.app
 - [x] Mascot: **a simple blob with two eyes that gets squished as you type** (section 17). Not a keycap with a smile, because Keeby has that.
 - [ ] Look for logos that are too similar to the mascot before launch
@@ -932,12 +932,13 @@ This is a plan, not legal advice. A lawyer check is best. If there is no budget 
 | **Using the app** | Free for personal and work use, on as many of your own PCs as you like |
 | **Your sounds** | Sounds people make belong to them. A copy of a built-in switch keeps its original license. |
 | **Imported sounds** | Only import or share sounds you have the right to use |
-| **Not allowed** | Changing Klybbi to spy on someone's typing, or reselling the app or sounds we recorded ourselves |
+| **The code** | Open source under the GPL-3.0 license, which these terms never limit |
+| **Not allowed** | Using the name, the mascot or the logo for another app |
 | **Games** | Some games may object to background apps. We can't promise it is allowed in every game. |
 | **No guarantee** | Provided as is, with limits on our responsibility as far as the law allows |
 | **Support** | A gift, always optional. It unlocks nothing and buys nothing. |
 | **Updates** | Free. We can't promise how long we will keep making them. |
-| **Ownership** | The code, name, mascot and our own recordings belong to us. Other built-in sounds belong to the people who recorded them and keep their own licenses, listed in the credits. |
+| **Ownership** | The name, mascot and logo belong to us. Other built-in sounds belong to the people who recorded them and keep their own licenses, listed in the credits. |
 | **Which law applies** | The country where Klybbi is run from |
 | **Changes** | How people are told about new terms |
 
@@ -1013,10 +1014,10 @@ Unfinished work stays on its own branch. `develop` should always start and run, 
 
 | Repo | What happens then |
 |---|---|
-| Windows app | The tag builds the installer. Test it, scan it, then publish it in `klybbi-releases`. |
+| Windows app | The tag builds the installer. Test it, scan it, then publish it as a release on GitHub. |
 | Website | Merging into `main` updates the live site |
 
-**What an update needs:** the version in `Cargo.toml` is higher than before and has only numbers, such as `1.0.1`. The release in `klybbi-releases` has these three files from `target\installer`, and is marked as the latest: `Klybbi-Setup.exe`, `packed\Klybbi-1.0.1-full.nupkg` and `packed\releases.win.json`. Klybbi finds them within a day. Turn on two-step login for GitHub, because whoever can publish there can change Klybbi on everyone's PC.
+**What an update needs:** the version in `Cargo.toml` is higher than before and has only numbers, such as `1.0.1`. The release on GitHub has these three files from `target\installer`, and is marked as the latest: `Klybbi-Setup.exe`, `packed\Klybbi-1.0.1-full.nupkg` and `packed\releases.win.json`. Klybbi finds them within a day. Turn on two-step login for GitHub, because whoever can publish there can change Klybbi on everyone's PC.
 
 **Betas:** tag `develop`, such as `v1.0.0-beta.1`, and send that installer to the testers by a private link.
 
@@ -1086,7 +1087,7 @@ An optional button for people who want to say thanks.
 |---|---|---|---|
 | **Bank QR code** (Philippines) | None that we know of for us. The sender's app may charge them. Check with a real test. | People with GCash, Maya or a Philippine bank app | People who scan it see your account details, such as your name |
 | **Ko-fi** (other countries) | 0% on one-time tips, if we turn off Ko-fi's extra features. PayPal takes its own fee. | Anyone in the world | Needs a PayPal account. No GCash. |
-| **GitHub Sponsors** (later) | 0% from personal accounts | Developers | Only if the code is open source |
+| **GitHub Sponsors** (later) | 0% from personal accounts | Developers | None that we know of |
 
 **The bank QR code**
 
@@ -1120,7 +1121,7 @@ An optional button for people who want to say thanks.
 |---|---|---|
 | Website | Vercel's free Hobby plan | $0 |
 | Web address | klybbi.vercel.app | $0. klybbi.com is a small yearly cost. |
-| Download | GitHub Releases, in `klybbi-releases` | $0 |
+| Download | GitHub Releases, in `klybbi-desktop` | $0 |
 | Installer and updates | Velopack | $0 |
 | Signing certificate | None for now | $0 |
 
@@ -1139,18 +1140,15 @@ Windows doesn't know us yet, so people will see one of these:
 - Updates inside the app should show it less. Test this in the beta.
 - Show the installer's SHA-256 code and VirusTotal result on the download page, so careful people can check it.
 
-### Open source or private code?
+### Open source
 
-**Not decided yet.** Open source means anyone can read the code. SignPath Foundation signs open source Windows apps for free.
+**Decided on December 28, 2026:** the app is open source, under the GPL-3.0 license. Anyone can read, use and change the code. Whoever shares their own version must share its code too.
 
-| | Open source | Private |
-|---|---|---|
-| Windows warnings | Can apply for free signing, which should stop the Smart App Control block and reduce the first warning | Stay, until we pay for a certificate |
-| "Is it a keylogger?" | People can check the code themselves | They have to trust us |
-| Copying | Anyone can copy the app under another name. Our name and mascot stay ours. | Harder to copy |
-
-- SignPath decides who gets in, and its name shows as the publisher, not ours.
-- Code can go from private to public later. Going back doesn't work, because copies stay out there. So start **private**, and decide before the beta.
+- People can check that Klybbi is no keylogger.
+- [SignPath Foundation](https://signpath.org/) signs open source Windows apps for free, which should stop the Smart App Control block and reduce the first warning. The app must be released first, SignPath decides who gets in, and its name shows as the publisher, not ours.
+- The name, the mascot and the logo stay ours. Someone who shares their own version has to choose others.
+- This can't be taken back, because copies stay out there.
+- Everyone can read this repo, its pull requests and its whole history. Nothing private goes in it.
 
 ### From visitor to user
 
