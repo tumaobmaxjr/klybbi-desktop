@@ -6,7 +6,8 @@
 - klybbi.ico: the icon of the programs, the same picture
 - splash.gif: what people see while Klybbi is installed. The mascot types the name.
 
-Needs Pillow. The colors and the keys are those of the panel. The app draws the same mascot
+Needs Pillow. The colors of splash.gif are those of the panel in dark mode, and its keys are
+those on the website. The app draws the same mascot
 in `engine/src/tray.rs` and `panel/src/widgets.rs`, so change it there too.
 """
 
@@ -18,9 +19,12 @@ from PIL import Image, ImageDraw, ImageFont
 FOLDER = Path(__file__).parent
 FONT = FOLDER.parent / "panel" / "fonts" / "Figtree-Medium.ttf"
 
-BACKGROUND, KEY, TEXT = (0x11, 0x11, 0x12), (0x1B, 0x1B, 0x1D), (0xF2, 0xF2, 0xF3)
-QUIET, LINE, SAND = (0xA0, 0xA0, 0xA7), (0x30, 0x30, 0x34), (0xDD, 0xBB, 0x7C)
-BLACK = (0x18, 0x18, 0x1A)
+BACKGROUND, KEY, TEXT = (0x00, 0x00, 0x00), (0x3A, 0x3A, 0x3D), (0xF5, 0xF5, 0xF7)
+QUIET, LINE = (0xA1, 0xA1, 0xA6), (0x42, 0x42, 0x45)
+# A pressed key and its letter.
+LIT, ON_LIT = (0xFF, 0xCF, 0x5C), (0x1D, 0x1D, 0x1F)
+# The logo.
+BLACK, SAND = (0x18, 0x18, 0x1A), (0xDD, 0xBB, 0x7C)
 
 # The mascot: left, top, right, bottom, how round it is above and how round it is below.
 # It stands on the middle of its bottom, at 0, 0.
@@ -35,7 +39,9 @@ ICON_SIZES = [16, 20, 24, 32, 40, 48, 64, 256]
 
 SPLASH = (400, 200)
 WORD = "KLYBBI"
-KEY_SIZE, GAP, TOP, ROUND, TRAVEL = 44, 8, 94, 9, 3
+KEY_SIZE, GAP, TOP, ROUND = 44, 8, 94, 10
+# How much smaller each side of a pressed key is.
+PRESSED = 0.03 * KEY_SIZE
 MASCOT = 0.68
 
 # Velopack shows every frame equally long.
@@ -127,17 +133,11 @@ def splash(frame):
         down = since < STAND
         # The color stays a moment after the key is up again.
         glow = 1 if down else max(0, 1 - (since - STAND + 1) / 6)
-        face, edge = mix(KEY, SAND, glow), mix(LINE, SAND, glow)
-        bottom = TOP + KEY_SIZE
-        if down:
-            box(x, TOP + TRAVEL, x + KEY_SIZE, bottom, ROUND, face)
-            middle = (TOP + TRAVEL + bottom) / 2
-        else:
-            # The thicker line below is the side of the key.
-            box(x, TOP, x + KEY_SIZE, bottom, ROUND, edge)
-            box(x + 1, TOP + 1, x + KEY_SIZE - 1, bottom - TRAVEL - 1, ROUND - 1, face)
-            middle = (TOP + bottom - TRAVEL) / 2
-        write(x + KEY_SIZE / 2, middle, 18, letter, mix(TEXT, KEY, glow))
+        less = PRESSED if down else 0
+        right, bottom = x + KEY_SIZE - less, TOP + KEY_SIZE - less
+        box(x + less, TOP + less, right, bottom, ROUND, mix(KEY, LIT, glow))
+        letters = ON_LIT if glow > 0.5 else TEXT
+        write(x + KEY_SIZE / 2, TOP + KEY_SIZE / 2, 18, letter, letters)
     write(SPLASH[0] / 2, 168, 14, "Installing…", QUIET)
 
     place, since = divmod(frame, STAND + JUMP)
@@ -145,7 +145,7 @@ def splash(frame):
     since = frame - place * (STAND + JUMP)
     middle = left + place * (KEY_SIZE + GAP) + KEY_SIZE / 2
     if since < STAND:
-        mascot(pen, middle, TOP + TRAVEL, MASCOT, TEXT, BACKGROUND, [0.7, 1, 0.5][since])
+        mascot(pen, middle, TOP + PRESSED, MASCOT, TEXT, BACKGROUND, [0.7, 1, 0.5][since])
     else:
         back = place == len(WORD) - 1
         part = (since - STAND + 1) / ((JUMP_BACK if back else JUMP) + 1)

@@ -563,12 +563,12 @@ These cost nothing and could change the whole plan, so do them first.
 | 13 | Mascot and typing visualizer | It adds no sound delay and never shows which key was pressed |
 | 14 | Reliability: every case in the test list below | All quality targets in section 1 are met |
 | 15 | Installer, updates, first-run screen, final Terms and Privacy | Installs, updates and uninstalls cleanly on a PC without Rust, and the privacy checks in section 15 pass |
-| 16 | Private beta with 10-20 people on different PCs, by private download link | No crash reports for one week, the main complaints are fixed, and we know how many people the Windows warning stopped |
+| 16 | Beta of 1.0 with people who already use the early versions | No crash reports for one week, the main complaints are fixed, and we know how many people the Windows warning stopped |
 | 17 | Launch: website and download go live | A stranger can install it from the website, and an update reaches them |
 
 Milestone 2 is the riskiest. Do not polish sounds before it works.
 
-**After milestone 6,** put a simple installer on 3-5 other people's PCs. Write down every warning Windows and the antivirus show, because it is better to learn this early. `installer/build.ps1` makes that installer. It also makes the files for updates.
+**After milestone 6: early versions.** Testers are hard to find, so 0.1.0 comes out on GitHub for everyone, and the first people who download it are the testers (December 28, 2026). It says clearly that it is early, and GitHub has a form for problems and one for ideas. Write down every warning Windows and the antivirus show, because it is better to learn this early. `installer/build.ps1` makes that installer. It also makes the files for updates.
 
 ### Suggested: a smaller 1.0
 
@@ -1018,7 +1018,7 @@ Unfinished work stays on its own branch. `develop` should always start and run, 
 
 | Repo | What happens then |
 |---|---|
-| Windows app | The tag builds the installer. Test it, scan it, then publish it as a release on GitHub. |
+| Windows app | Start the **Installer** workflow on GitHub by hand, on the tag. It builds the installer, tries it and keeps the files for 7 days. Scan exactly those files, then publish them as a release with the text in `installer/release-notes.md`. |
 | Website | Merging into `main` updates the live site |
 
 **What an update needs:** the version in `Cargo.toml` is higher than before and has only numbers, such as `1.0.1`. The release on GitHub has these three files from `target\installer`, and is marked as the latest: `Klybbi-Setup.exe`, `packed\Klybbi-1.0.1-full.nupkg` and `packed\releases.win.json`. Klybbi finds them within a day. Turn on two-step login for GitHub, because whoever can publish there can change Klybbi on everyone's PC.

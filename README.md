@@ -4,9 +4,9 @@
 
 Klybbi plays a mechanical switch sound on every key press, in any Windows program. It is free, without ads, an account or anything locked.
 
-**It isn't released yet.** You can already build it yourself, see below.
+**[Download the newest version](https://github.com/tumaobmaxjr/klybbi-desktop/releases/latest)** for Windows 10 and 11. That page also says how to install, update and remove it. It is still an early version, so please tell us what doesn't work.
 
-- Real recordings of mechanical switches, a little different each time, as on a real keyboard
+- Real recordings of eight mechanical switches, a little different each time, as on a real keyboard
 - Made to sound instant, without crackle
 - Lives beside the clock. A click opens a small panel with the switches and the volume.
 
@@ -33,7 +33,7 @@ target\release\klybbi-engine.exe
 
 ## Help
 
-Found a problem or have an idea? Open an issue. Please do that before a pull request too, so nobody works for nothing.
+Found a problem or have an idea? [Tell us here](https://github.com/tumaobmaxjr/klybbi-desktop/issues/new/choose). Please do that before a pull request too, so nobody works for nothing.
 
 ## License
 

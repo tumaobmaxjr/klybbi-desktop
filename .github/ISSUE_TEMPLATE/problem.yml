@@ -1,0 +1,42 @@
+name: Something doesn't work
+description: Tell us about a problem with Klybbi.
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thank you for helping!
+
+        **Everyone can read this page.** Please don't write anything private, such as a password or what you were typing. Check your pictures too.
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened?
+      description: What did you do, and what did you expect? If it is only in one program, say which one.
+    validations:
+      required: true
+  - type: input
+    id: klybbi
+    attributes:
+      label: Version of Klybbi
+      description: Click the icon beside the clock, then the three dots. The version is at the bottom.
+      placeholder: "0.1.0, or: it didn't install"
+    validations:
+      required: true
+  - type: input
+    id: windows
+    attributes:
+      label: Version of Windows
+      description: Press the Windows key and R, type winver and press Enter.
+      placeholder: Windows 11, version 25H2
+    validations:
+      required: true
+  - type: dropdown
+    id: sound
+    attributes:
+      label: How do you listen?
+      options:
+        - Speakers
+        - Headphones with a cable
+        - Bluetooth
+        - Something else
