@@ -2,7 +2,7 @@ Klybbi plays a mechanical switch sound on every key press, in any Windows progra
 
 **This is still an early version.** It has hardly been tried on other PCs yet. If something doesn't work, please [tell us](https://github.com/tumaobmaxjr/klybbi-desktop/issues/new/choose).
 
-## New in 0.1.1
+## New in 0.1.2
 
 Ten more switches, so there are 18 now:
 
@@ -11,7 +11,9 @@ Ten more switches, so there are 18 now:
 - **Clacky:** Poppy and Ruby
 - **Clicky:** Boing and Glacier
 
-Do you have 0.1.0? Klybbi finds this version within a day, and its panel shows a button. You don't need to download anything here.
+The logo is black and white now, like the rest of Klybbi.
+
+Do you have 0.1.0? Klybbi finds this version within a day, and its panel shows a button. You don't need to download anything here. There is no 0.1.1.
 
 ## What it does
 
