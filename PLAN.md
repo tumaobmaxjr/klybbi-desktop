@@ -1079,7 +1079,7 @@ Minimalist: white or black, light gray boxes, and one color that comes from the 
 - Text contrast is at least 4.5:1, and drawings have at least 3:1. Quiet text never lies on a raised field in dark mode.
 - The app and website share these colors and follow the person's light or dark setting.
 - The mascot is one flat shape with two eyes: black in light mode, white in dark mode. No mouth, key or shading. It gets squished when a key is pressed, and is gray with closed eyes while muted.
-- The logo and the app icon are the black mascot on a sand square with round corners (`installer/klybbi.svg`). The icon beside the clock is only the mascot.
+- The logo and the app icon are the white mascot on a black square with round corners (`installer/klybbi.svg`), so Klybbi is black and white everywhere (since December 29, 2026). The icon beside the clock is only the mascot.
 
 ## 18. Free for everyone
 
