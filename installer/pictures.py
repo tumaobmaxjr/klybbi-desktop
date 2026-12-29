@@ -23,8 +23,8 @@ BACKGROUND, KEY, TEXT = (0x00, 0x00, 0x00), (0x3A, 0x3A, 0x3D), (0xF5, 0xF5, 0xF
 QUIET, LINE = (0xA1, 0xA1, 0xA6), (0x42, 0x42, 0x45)
 # A pressed key and its letter.
 LIT, ON_LIT = (0xFF, 0xCF, 0x5C), (0x1D, 0x1D, 0x1F)
-# The logo.
-BLACK, SAND = (0x18, 0x18, 0x1A), (0xDD, 0xBB, 0x7C)
+# The logo has the same black and white.
+SQUARE, BLOB = BACKGROUND, TEXT
 
 # The mascot: left, top, right, bottom, how round it is above and how round it is below.
 # It stands on the middle of its bottom, at 0, 0.
@@ -85,10 +85,10 @@ def stand(size):
 
 def icon(size):
     big = ICON_SMALL_MASCOT if size <= ICON_SMALL else ICON_MASCOT
-    image = Image.new("RGBA", (64 * FINE, 64 * FINE), (*SAND, 0))
+    image = Image.new("RGBA", (64 * FINE, 64 * FINE), (*SQUARE, 0))
     pen = ImageDraw.Draw(image)
-    pen.rounded_rectangle([0, 0, 64 * FINE - 1, 64 * FINE - 1], ICON_ROUND * FINE, SAND)
-    mascot(pen, 32, stand(big), big, BLACK, SAND)
+    pen.rounded_rectangle([0, 0, 64 * FINE - 1, 64 * FINE - 1], ICON_ROUND * FINE, SQUARE)
+    mascot(pen, 32, stand(big), big, BLOB, SQUARE)
     return image.resize((size, size), Image.Resampling.LANCZOS)
 
 
@@ -102,13 +102,13 @@ def svg():
             f"H{left + below}A{below} {below} 0 0 1 {left} {bottom - below}Z"
         )
 
-    black, sand = ("#" + bytes(color).hex() for color in (BLACK, SAND))
+    square, blob = ("#" + bytes(color).hex() for color in (SQUARE, BLOB))
     return f"""<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
   <!-- Made by pictures.py. -->
-  <rect width="64" height="64" rx="{ICON_ROUND}" fill="{sand}"/>
+  <rect width="64" height="64" rx="{ICON_ROUND}" fill="{square}"/>
   <g transform="translate(32 {stand(ICON_MASCOT)}) scale({ICON_MASCOT})">
-    <path fill="{black}" d="{path(BODY)}"/>
-    <path fill="{sand}" d="{''.join(map(path, EYES))}"/>
+    <path fill="{blob}" d="{path(BODY)}"/>
+    <path fill="{square}" d="{''.join(map(path, EYES))}"/>
   </g>
 </svg>
 """

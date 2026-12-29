@@ -1,4 +1,4 @@
-<img src="installer/klybbi.svg" width="96" alt="The Klybbi logo: a small black blob with two eyes on a sand square">
+<img src="installer/klybbi.svg" width="96" alt="The Klybbi logo: a small white blob with two eyes on a black square">
 
 # Klybbi
 
