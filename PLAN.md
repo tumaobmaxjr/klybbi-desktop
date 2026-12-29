@@ -60,7 +60,7 @@ A web page only hears keys while its own tab is focused. The Windows app is ther
 | Volume and mute | Version 1 (corner panel) | Version 1 |
 | Live typing demo | Not needed | Version 1 |
 | Getting it | Free download with everything included | "Download free" button |
-| Support button, optional | Version 1 (About window) | Version 1 (footer and after downloading) |
+| Support button, optional | Version 1 (About window) | Version 1 (beside the download button, in the footer and after downloading) |
 | Terms and Privacy | Version 1 (first run, About) | Version 1 (own pages) |
 | 24 switches in 5 sound groups | Version 1 | Version 1 (3 at first, then all) |
 | Stereo sound by key position | Version 1 | Version 1 |
@@ -1116,8 +1116,9 @@ An optional button for people who want to say thanks.
 **Where it goes**
 
 - One `/support` page on the website, with the QR code and the Ko-fi button.
-- Links to it in the website's footer, on the page people see **after** clicking Download, and in the app's About window.
-- Never as a pop-up, never in the corner panel, and never before the download.
+- On the website: a gray **Support Klybbi** button beside **Download free** (since December 29, 2026), a link in the footer, and one in the thank-you line after a click on Download.
+- In the app: in the About window.
+- Never as a pop-up, never in the corner panel, and never before the download button.
 
 **Rules**
 
