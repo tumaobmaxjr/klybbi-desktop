@@ -1,4 +1,4 @@
-<img src="installer/klybbi.svg" width="96" alt="The Klybbi logo: a small black blob with two eyes on a sand square">
+<img src="installer/klybbi.svg" width="96" alt="The Klybbi logo: a small white blob with two eyes on a black square">
 
 # Klybbi
 
@@ -6,7 +6,9 @@ Klybbi plays a mechanical switch sound on every key press, in any Windows progra
 
 **[Download the newest version](https://github.com/tumaobmaxjr/klybbi-desktop/releases/latest)** for Windows 10 and 11. That page also says how to install, update and remove it. It is still an early version, so please tell us what doesn't work.
 
-- 18 mechanical switches, all recorded from real ones, a little different each time, as on a real keyboard
+**[Hear the switches first](https://klybbi.pages.dev)** on the website. You can type there, and make your own sound.
+
+- Mechanical switches, all recorded from real ones, a little different each time, as on a real keyboard
 - Made to sound instant, without crackle
 - Lives beside the clock. A click opens a small panel with the switches and the volume.
 
@@ -34,6 +36,17 @@ target\release\klybbi-engine.exe
 ## Help
 
 Found a problem or have an idea? [Tell us here](https://github.com/tumaobmaxjr/klybbi-desktop/issues/new/choose). Please do that before a pull request too, so nobody works for nothing.
+
+## Code signing policy
+
+Klybbi isn't signed yet, so Windows doesn't know who made it. We want to apply for this:
+
+Free code signing provided by [SignPath.io](https://signpath.io), certificate by [SignPath Foundation](https://signpath.org).
+
+- **Committers and reviewers:** [tumaobmaxjr](https://github.com/tumaobmaxjr)
+- **Approvers:** [tumaobmaxjr](https://github.com/tumaobmaxjr), who approves every release before it is signed
+- **How it is built:** GitHub builds every release from the public code here. See [`installer.yml`](.github/workflows/installer.yml).
+- **Privacy:** Klybbi never saves or sends key presses. It only goes online to ask GitHub for new versions, and you can turn that off. See the [privacy policy](https://klybbi.pages.dev/privacy).
 
 ## License
 
