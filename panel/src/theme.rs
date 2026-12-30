@@ -1,9 +1,12 @@
 //! Colors, font and sizes from section 17 of the plan. Color always means sound.
 
+use eframe::egui::style::{Selection, TextCursorStyle};
 use eframe::egui::{
-    Color32, Context, FontData, FontDefinitions, FontFamily, FontId, Theme, Visuals,
+    Color32, Context, FontData, FontDefinitions, FontFamily, FontId, Id, Stroke, Theme, Visuals,
 };
+use eframe::epaint::text::{FontInsert, FontPriority, InsertFontFamily};
 use klybbi_link::Group;
+use std::path::PathBuf;
 use std::sync::Arc;
 
 pub const WIDTH: f32 = 232.0;
@@ -123,15 +126,124 @@ pub fn install(ctx: &Context) {
             Visuals {
                 panel_fill: colors.background,
                 override_text_color: Some(colors.text),
+                // While someone writes the name of a sound.
+                selection: Selection {
+                    bg_fill: colors.line,
+                    stroke: Stroke::new(1.0, colors.text),
+                },
+                text_cursor: TextCursorStyle {
+                    stroke: Stroke::new(1.5, colors.text),
+                    ..Default::default()
+                },
                 ..theme.default_visuals()
             },
         );
     }
 }
 
+/// People name their sounds in any language, but our font only has Latin letters. For the
+/// others, this takes a font of Windows. Some are large, so it reads one only when a name
+/// needs it. Call it after these names are drawn.
+pub fn add_letters<'a>(ctx: &Context, names: impl Iterator<Item = &'a str>) {
+    let letters = names.flat_map(str::chars).filter(|c| !c.is_ascii());
+    for file in missing(ctx, letters).into_iter().flat_map(fonts_of_windows) {
+        let id = Id::new(("font of Windows", file));
+        let tried = ctx.data_mut(|data| std::mem::replace(data.get_temp_mut_or(id, false), true));
+        if !tried && let Ok(font) = std::fs::read(folder_of_fonts().join(file)) {
+            let families = [regular(TEXT), medium(TEXT)].map(|font| InsertFontFamily {
+                family: font.family,
+                priority: FontPriority::Lowest,
+            });
+            let font = FontInsert::new(file, FontData::from_owned(font), families.into());
+            ctx.add_font(font);
+            // Draws everything again, so nobody sees it without the letters.
+            ctx.request_discard("more letters");
+            ctx.request_repaint();
+            return;
+        }
+    }
+}
+
+/// Those that no font has yet. `has_glyph` of egui is wrong for the letters of our own font.
+fn missing(ctx: &Context, letters: impl Iterator<Item = char>) -> Vec<char> {
+    let mut letters: Vec<_> = letters.collect();
+    if !letters.is_empty() {
+        ctx.fonts_mut(|fonts| {
+            let mut font = fonts.fonts.font(&medium(TEXT).family);
+            let known = font.characters();
+            letters.retain(|letter| !known.contains_key(letter));
+        });
+    }
+    letters
+}
+
+/// The fonts that may have this letter, the best one first.
+fn fonts_of_windows(letter: char) -> &'static [&'static str] {
+    match u32::from(letter) {
+        // India and its neighbors. Windows 11 has the first one, and Windows 10 the other.
+        0x0900..=0x0DFF => &["Nirmala.ttc", "Nirmala.ttf"],
+        // Thai, Lao and Khmer
+        0x0E00..=0x0EFF | 0x1780..=0x17FF => &["LeelawUI.ttf"],
+        // Burmese
+        0x1000..=0x109F => &["mmrtext.ttf"],
+        // Korean
+        0x1100..=0x11FF | 0x3130..=0x318F | 0xAC00..=0xD7FF => &["malgun.ttf"],
+        // Amharic
+        0x1200..=0x137F => &["ebrima.ttf"],
+        // Signs and emoji
+        0x2010..=0x2BFF | 0x1_F000..=0x1_FAFF => &["seguisym.ttf", "seguiemj.ttf"],
+        // Chinese and Japanese
+        0x2E80..=0x9FFF | 0xF900..=0xFAFF | 0xFF00..=0xFFEF | 0x2_0000..=0x3_FFFF => {
+            &["msyh.ttc", "malgun.ttf"]
+        }
+        // Russian, Greek, Vietnamese, Arabic, Hebrew and more
+        _ => &["segoeui.ttf"],
+    }
+}
+
+fn folder_of_fonts() -> PathBuf {
+    let windows = std::env::var_os("SystemRoot").unwrap_or_else(|| "C:\\Windows".into());
+    PathBuf::from(windows).join("Fonts")
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
+    use eframe::egui::RawInput;
+
+    /// Draws a few times, and returns the fonts it has then, and the letters that are missing.
+    fn letters(names: &[&str]) -> (Vec<String>, Vec<char>) {
+        let ctx = Context::default();
+        install(&ctx);
+        for _ in 0..8 {
+            let _ = ctx.run_ui(RawInput::default(), |ui| {
+                add_letters(ui.ctx(), names.iter().copied());
+            });
+        }
+        let fonts = ctx.fonts_mut(|fonts| fonts.definitions().font_data.clone());
+        let letters = names.iter().flat_map(|name| name.chars());
+        (fonts.into_keys().collect(), missing(&ctx, letters))
+    }
+
+    #[test]
+    fn our_own_letters_need_no_other_font() {
+        let (fonts, missing) = letters(&["Night train?", "Señor Ñ", "yağmur", "żółć – 5 €"]);
+        assert_eq!(fonts, ["medium", "regular"]);
+        assert!(missing.is_empty(), "{missing:?}");
+    }
+
+    #[test]
+    fn names_can_be_in_any_language() {
+        let (fonts, missing) = letters(&["Дождь", "Βροχή", "cũ rơi", "ㅎ 빗소리", "雨の音"]);
+        assert!(fonts.contains(&"segoeui.ttf".into()), "{fonts:?}");
+        let (_, others) = letters(&["雨声", "ฝน", "बारिश", "மழை", "مطر", "מים", "★ 🌧 🥁"]);
+        for letter in missing.into_iter().chain(others) {
+            // GitHub's Windows doesn't have all fonts.
+            let mut files = fonts_of_windows(letter).iter();
+            let is_here = files.any(|file| folder_of_fonts().join(file).exists());
+            assert!(!is_here, "{letter} {:x}", u32::from(letter));
+        }
+    }
 
     /// How well two colors can be told apart, from 1 to 21, as in the WCAG rules.
     fn contrast(a: Color32, b: Color32) -> f32 {

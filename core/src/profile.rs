@@ -4,7 +4,10 @@
 //! while reading, and nothing is ever written to disk.
 
 use crate::key::is_group;
-use crate::{Choice, FORMAT_VERSION, Key, SAMPLE_RATE, Sound, SoundError, Switch, Variation};
+use crate::{
+    Category, Choice, Design, FORMAT_VERSION, Key, SAMPLE_RATE, Sound, SoundError, Switch,
+    Variation,
+};
 use serde::Deserialize;
 use std::collections::BTreeMap;
 use std::fmt;
@@ -32,35 +35,13 @@ pub struct Profile {
     pub description: String,
     pub credits: String,
     pub category: Option<Category>,
+    /// The sliders that made it, if it was designed in Klybbi.
+    pub design: Option<Design>,
     pub switch: Switch,
     /// The file name of each sound in `switch`, in the same order.
     pub files: Vec<String>,
     /// Things that were skipped, to show to the person who made the pack.
     pub notes: Vec<String>,
-}
-
-/// The five sound groups. Each one has its own color in the app.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, serde::Serialize)]
-#[serde(rename_all = "lowercase")]
-pub enum Category {
-    Creamy,
-    Thocky,
-    Clacky,
-    Clicky,
-    Quiet,
-}
-
-impl Category {
-    fn from_name(name: &str) -> Option<Self> {
-        Some(match name {
-            "creamy" => Self::Creamy,
-            "thocky" => Self::Thocky,
-            "clacky" => Self::Clacky,
-            "clicky" => Self::Clicky,
-            "quiet" => Self::Quiet,
-            _ => return None,
-        })
-    }
 }
 
 #[derive(Debug)]
@@ -94,6 +75,8 @@ struct File {
     #[serde(default)]
     credits: String,
     category: Option<String>,
+    /// Any value, because older apps also play a pack in which this is wrong.
+    design: Option<toml::Value>,
     #[serde(default)]
     default: Section,
     #[serde(default)]
@@ -142,7 +125,8 @@ impl Profile {
         let text = read_profile(&mut zip)?;
         let file: File = toml::from_str(&text).map_err(broken)?;
         file.check()?;
-        let notes = file.skipped(&text);
+        let design = file.design.clone().and_then(Design::from_toml);
+        let notes = file.skipped(&text, design);
 
         let mut sounds = Sounds {
             zip,
@@ -170,6 +154,7 @@ impl Profile {
             description: file.description,
             credits: file.credits,
             category: file.category.as_deref().and_then(Category::from_name),
+            design,
             switch: Switch {
                 sounds: sounds.sounds,
                 keys,
@@ -181,6 +166,27 @@ impl Profile {
             },
             files: sounds.files,
             notes,
+        })
+    }
+
+    /// `false` if there is anything else in it than what its sliders make, such as a recording,
+    /// or something from a newer Klybbi that this one doesn't know.
+    pub fn is_only_its_design(&self) -> bool {
+        let made = self.design.map(|design| {
+            let zip = design.to_zip(&self.name, &self.author);
+            Self::from_zip(&zip)
+        });
+        made.is_some_and(|made| {
+            made.is_ok_and(|made| {
+                let texts = |pack: &Self| {
+                    let texts = [&pack.license, &pack.description, &pack.credits];
+                    texts.map(String::clone)
+                };
+                texts(&made) == texts(self)
+                    && self.notes.is_empty()
+                    && made.category == self.category
+                    && made.switch == self.switch
+            })
         })
     }
 }
@@ -305,8 +311,8 @@ impl File {
 impl File {
     /// Names we don't know are skipped, so that a later version can add new ones.
     /// Often they are typing mistakes, so say which ones.
-    fn skipped(&self, text: &str) -> Vec<String> {
-        const FIELDS: [&str; 11] = [
+    fn skipped(&self, text: &str, design: Option<Design>) -> Vec<String> {
+        const FIELDS: [&str; 12] = [
             "format_version",
             "name",
             "author",
@@ -314,6 +320,7 @@ impl File {
             "description",
             "credits",
             "category",
+            "design",
             "default",
             "groups",
             "keys",
@@ -327,6 +334,9 @@ impl File {
             && Category::from_name(category).is_none()
         {
             skipped.push(format!("category {category:?}"));
+        }
+        if self.design.is_some() && design.is_none() {
+            skipped.push("design".into());
         }
         let keys = self.keys.keys().filter(|key| Key::from_name(key).is_none());
         skipped.extend(keys.map(|key| format!("key {key:?}")));

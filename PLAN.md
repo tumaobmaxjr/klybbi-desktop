@@ -100,6 +100,7 @@ klybbi-desktop/
 │       ├── app.rs       # Ties keys, sound, settings, tray and panel together
 │       ├── input.rs      # Raw Input, press/release, ignores auto-repeat
 │       ├── audio.rs      # Output stream, limiter, reconnects on device change
+│       ├── sounds.rs     # Loads switches, and saves the user's own sounds
 │       ├── tray.rs       # Tray icon and right-click menu
 │       ├── rules.rs      # Smart mute, app rules, keyboard choice
 │       ├── hotkeys.rs    # Shortcuts that work in every app
@@ -111,9 +112,9 @@ klybbi-desktop/
 │       ├── main.rs
 │       ├── theme.rs      # Colors and sizes from section 17
 │       ├── panel.rs      # Quick panel in the bottom-right corner
+│       ├── designer.rs   # Its page with the sliders of a designed sound
 │       ├── updates.rs    # The only internet code: checks for a new version
 │       ├── editor.rs     # Per-key sound editor
-│       ├── maker.rs      # Sound Maker window
 │       ├── recorder.rs   # Microphone recording and cutting
 │       └── visualizer.rs # Overlay that reacts to typing
 ├── design-wasm/          # Sound design as WebAssembly, for the website
@@ -216,7 +217,8 @@ Clicking the Klybbi icon near the clock opens a small panel just above the taskb
 
 - `(s)` is a small drawn switch. Only the chosen one shows its color.
 - `<))` is a loudspeaker. It is crossed out while Klybbi is quiet, and shows how loud it is while the volume changes.
-- **Only three things are on the panel:** on/off, the switches and the volume. The three dots open a small **settings page** in the same place, with what is also in the right-click menu, because people didn't find that menu (December 28, 2026). A bigger **Settings** window comes with the first thing that needs it: tone, Stereo and 3D, visualizer, play through, rules, customize keys and the Sound Maker.
+- **Only three things are on the panel:** on/off, the switches and the volume. The three dots open a small **settings page** in the same place, with what is also in the right-click menu, because people didn't find that menu (December 28, 2026). A bigger **Settings** window comes with the first thing that needs it: tone, Stereo and 3D, visualizer, play through, rules, customize keys and recording.
+- The user's own sounds come first in the list, under **Yours**. **New sound** and **Edit** open a small page with the six sliders, also in the same place. Names can be in any language: for letters that our font doesn't have, the panel uses a font of Windows.
 - **Left-click** the icon to open or close the panel. **Right-click** for Mute, Mute for 1 hour, Release sounds, Start with Windows, Look for updates and Exit.
 - Clicking outside the panel or pressing Esc closes it.
 - Picking a switch plays a short preview.
@@ -273,6 +275,8 @@ Most of these prevent problems that users have reported in similar apps (see sec
 | **Design** | Anyone, no keyboard or microphone needed | Pick a starting sound, move the sliders, type to test, name it, save |
 | **Record** | People with a keyboard they love | Press the keys the app asks for, listen, name it, save |
 | **Import** | People who already have sound files | Choose WAV, MP3, OGG or FLAC files, match them to keys, save |
+
+**The first version of Design** is a page in the corner panel. A new sound starts like the chosen switch. There is no Save button: every change is heard at once and saved by itself, and **Delete** puts the sound in the Recycle Bin. A sound with a new name keeps its old file name until Klybbi ends, so an open panel always means the same file. Not there yet: compare, changing the space, enter, backspace and release sounds one by one, a color of your own, and sharing by link.
 
 **Design sliders:**
 

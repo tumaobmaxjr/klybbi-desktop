@@ -17,6 +17,8 @@ local-updates = []
 [dependencies]
 anyhow = "1.0.105"
 eframe = { version = "0.35.0", default-features = false, features = ["accesskit", "glow"] }
+# Only for the sliders of a sound, so without reading sound packs.
+klybbi-core = { path = "../core", default-features = false }
 klybbi-link = { path = "../link" }
 raw-window-handle = "0.6.2"
 serde = { version = "1.0.230", features = ["derive"] }

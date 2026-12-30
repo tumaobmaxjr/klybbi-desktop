@@ -1,12 +1,14 @@
 //! The buttons, the list and the slider, with the same shapes as on the website.
 
 use crate::theme::{Colors, SMALL, TEXT, medium, regular};
+use eframe::egui::text::{LayoutJob, TextWrapping};
 use eframe::egui::{
-    Align2, Color32, CursorIcon, FontId, Id, Painter, Pos2, Rect, Response, Sense, Shadow, Shape,
-    Slider, Stroke, StrokeKind, Ui, UiBuilder, Vec2, WidgetInfo, WidgetType, emath::easing,
-    epaint::QuadraticBezierShape, pos2, vec2,
+    Align, Align2, Color32, CursorIcon, FontId, Frame, Galley, Id, Margin, Painter, Pos2, Rect,
+    Response, Sense, Shadow, Shape, Slider, Stroke, StrokeKind, TextEdit, Ui, UiBuilder, Vec2,
+    WidgetInfo, WidgetType, emath::easing, epaint::QuadraticBezierShape, pos2, vec2,
 };
 use std::f32::consts::FRAC_PI_2;
+use std::sync::Arc;
 
 /// The corners of a box.
 pub const TILE_ROUND: f32 = 16.0;
@@ -17,6 +19,8 @@ pub const PAD: f32 = 4.0;
 /// The middle of the icon at the start of a row, and the start of the text after it.
 pub const ICON: f32 = 19.0;
 pub const NAME: f32 = 38.0;
+/// How wide the button "Edit" is.
+pub const EDIT: f32 = 44.0;
 
 pub enum Look {
     /// A button that does the most important thing, such as "Got it".
@@ -174,6 +178,63 @@ pub fn dots(ui: &Ui, place: Rect, name: &str) -> Response {
     response
 }
 
+/// A button that is only a word, for something that is done now and then. It lies in `place`
+/// on the side that `align` says.
+pub fn word(ui: &mut Ui, place: Rect, align: Align2, name: &str, enabled: bool) -> Response {
+    let colors = colors(ui);
+    let words = ui
+        .painter()
+        .layout_no_wrap(name.into(), regular(SMALL), Color32::PLACEHOLDER);
+    let place = align.align_size_within_rect(vec2(words.size().x + 16.0, place.height()), place);
+    let response = if enabled {
+        button(ui, place, name, None)
+    } else {
+        let off = ui.interact(place, ui.id().with(name), Sense::hover());
+        off.widget_info(|| WidgetInfo::labeled(WidgetType::Button, false, name));
+        off
+    };
+    let color = if !enabled {
+        colors.quiet.gamma_multiply(0.5)
+    } else if response.hovered() {
+        colors.text
+    } else {
+        colors.quiet
+    };
+    let at = Align2::CENTER_CENTER.align_size_within_rect(words.size(), place);
+    ui.painter().galley(at.min, words, color);
+    if response.has_focus() {
+        focus(ui.painter(), place.shrink(4.0), colors);
+    }
+    response
+}
+
+/// A field to write a name in, at the top of a page.
+pub fn name_field(
+    ui: &mut Ui,
+    place: Rect,
+    label: &str,
+    longest: usize,
+    name: &mut String,
+) -> Response {
+    let colors = colors(ui);
+    ui.painter().rect_filled(place, ROUND, colors.tile);
+    let field = TextEdit::singleline(name)
+        .frame(Frame::NONE)
+        .margin(Margin::ZERO)
+        .font(medium(TEXT))
+        .hint_text(label)
+        .char_limit(longest)
+        .vertical_align(Align::Center)
+        .desired_width(f32::INFINITY);
+    let response = ui.put(place.shrink2(vec2(10.0, 0.0)), field);
+    let ctx = ui.ctx();
+    ctx.accesskit_node_builder(response.id, |node| node.set_label(label));
+    if response.has_focus() {
+        focus(ui.painter(), place.shrink(2.0), colors);
+    }
+    response
+}
+
 /// An arrow to the left, and the name of the page that is open.
 pub fn back(ui: &Ui, place: Rect, page: &str) -> Response {
     let colors = colors(ui);
@@ -218,13 +279,61 @@ pub fn setting(ui: &Ui, place: Rect, name: &str, on: Option<bool>) -> Response {
     response
 }
 
+/// The line in the list that makes a new sound.
+pub fn new_row(ui: &Ui, place: Rect, name: &str) -> Response {
+    let colors = colors(ui);
+    let response = button(ui, place, name, None);
+    let painter = ui.painter();
+    let color = if response.hovered() {
+        colors.text
+    } else {
+        colors.quiet
+    };
+    let middle = pos2(place.left() + ICON, place.center().y);
+    for arm in [vec2(5.5, 0.0), vec2(0.0, 5.5)] {
+        painter.line_segment([middle - arm, middle + arm], Stroke::new(1.5, color));
+    }
+    let at = place.left_center() + vec2(NAME, 0.0);
+    painter.text(at, Align2::LEFT_CENTER, name, medium(TEXT), color);
+    if response.has_focus() {
+        focus(painter, place.shrink(4.0), colors);
+    }
+    response
+}
+
+/// Opens the sliders of the switch in this line of the list. `name` is what screen readers say.
+pub fn edit(ui: &Ui, line: Rect, name: &str, chosen: bool) -> Response {
+    let colors = colors(ui);
+    let place = line.with_min_x(line.right() - EDIT);
+    let response = button(ui, place, name, None);
+    let color = if chosen || response.hovered() {
+        colors.text
+    } else {
+        colors.quiet
+    };
+    let painter = ui.painter();
+    painter.text(
+        place.center(),
+        Align2::CENTER_CENTER,
+        "Edit",
+        regular(SMALL),
+        color,
+    );
+    if response.has_focus() {
+        focus(painter, place.shrink(6.0), colors);
+    }
+    response
+}
+
 /// A switch in the list: a small drawn switch and its name. Only the chosen one has its
-/// color, and lies on the `chosen_field`. `real` is the switch that was recorded.
+/// color, and lies on the `chosen_field`. `real` is the switch that was recorded. `free` is
+/// the room at the end that stays empty.
 pub fn switch_row(
     ui: &Ui,
     place: Rect,
     name: &str,
     real: &str,
+    free: f32,
     chosen: bool,
     color: Color32,
 ) -> Response {
@@ -250,14 +359,36 @@ pub fn switch_row(
     let down = response.is_pointer_button_down_on();
     draw_switch(painter, drawing, [case, stem, cap], down);
 
-    let at = place.left_center() + vec2(NAME, 0.0);
-    painter.text(at, Align2::LEFT_CENTER, name, medium(TEXT), words);
-    let at = place.right_center() - vec2(10.0, 0.0);
-    painter.text(at, Align2::RIGHT_CENTER, real, regular(SMALL), words);
+    let line = Rect::from_min_max(
+        place.left_top() + vec2(NAME, 0.0),
+        place.right_bottom() - vec2(free, 0.0),
+    );
+    let names = both_names(ui, line.width(), name, real);
+    let sides = [Align2::LEFT_CENTER, Align2::RIGHT_CENTER];
+    for (name, side) in names.into_iter().zip(sides) {
+        let at = side.align_size_within_rect(name.size(), line).min;
+        painter.galley(at, name, words);
+    }
     if response.has_focus() {
         focus(painter, place.shrink(4.0), colors);
     }
     response
+}
+
+/// Our name of a switch and the real one, for a line of this width. Those of the built-in
+/// switches always fit, but people can write anything in their own sounds.
+pub fn both_names(ui: &Ui, width: f32, name: &str, real: &str) -> [Arc<Galley>; 2] {
+    const BETWEEN: f32 = 6.0;
+    let cut = |words: &str, font, width| {
+        let mut line = LayoutJob::simple_singleline(words.into(), font, Color32::PLACEHOLDER);
+        line.wrap = TextWrapping::truncate_at_width(width);
+        ui.fonts_mut(|fonts| fonts.layout_job(line))
+    };
+    // A long real name leaves the other one almost half of the line.
+    let least = cut(name, medium(TEXT), 0.45 * width).size().x;
+    let real = cut(real, regular(SMALL), width - least - BETWEEN);
+    let left = width - real.size().x - BETWEEN;
+    [cut(name, medium(TEXT), left), real]
 }
 
 /// Like the website's `SwitchDrawing.svelte`, but simple enough for a small size. It is drawn
@@ -421,7 +552,8 @@ pub fn paragraph(ui: &mut Ui, inside: f32, words: &str, color: Color32) {
 }
 
 /// Changes `value` from 0 to 100. Works with the mouse, the arrow keys and screen readers.
-pub fn slider(ui: &mut Ui, place: Rect, name: &str, value: &mut u8) -> Response {
+/// `color` is for the part before the handle.
+pub fn slider(ui: &mut Ui, place: Rect, name: &str, value: &mut u8, color: Color32) -> Response {
     let colors = colors(ui);
     // The standard slider does all the work, but we paint it.
     let builder = UiBuilder::new().max_rect(place);
@@ -447,8 +579,7 @@ pub fn slider(ui: &mut Ui, place: Rect, name: &str, value: &mut u8) -> Response 
         painter.rect_filled(rail, 2.0, color);
     };
     rail(place.left(), place.right(), colors.line);
-    // Not in the color of the switch, because this is not about how it sounds.
-    rail(place.left(), x, colors.quiet);
+    rail(place.left(), x, color);
 
     let handle = Rect::from_center_size(pos2(x, y), Vec2::splat(HANDLE));
     for (offset, blur, spread, dark) in [([0, 0], 0, 1, 0x24), ([0, 2], 6, 0, 0x33)] {

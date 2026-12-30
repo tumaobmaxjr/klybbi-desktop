@@ -1,21 +1,23 @@
 //! The corner panel: on or off, the switches and the volume. It is a small menu, so
 //! everything else is behind the three dots, and in the icon's right-click menu.
 
-use crate::theme::{EDGE, ON_LIT, SMALL, TEXT, lit, medium, regular};
+use crate::designer::{Designer, HEADER};
+use crate::theme::{EDGE, ON_LIT, SMALL, TEXT, WIDTH, install, lit, medium, regular};
 use crate::widgets::{
-    ICON, Look, NAME, PAD, TILE_ROUND, back, chosen_field, colors, cut_corners, dots, glide,
-    loudspeaker, mascot, paragraph, pill, row, setting, slider, switch_row, text, tile,
+    EDIT, ICON, Look, NAME, PAD, TILE_ROUND, back, chosen_field, colors, cut_corners, dots, edit,
+    glide, loudspeaker, mascot, new_row, paragraph, pill, row, setting, slider, switch_row, text,
+    tile,
 };
 use eframe::egui::style::{ScrollFadeStyle, ScrollStyle};
 use eframe::egui::{
-    Align2, Event, Frame, Margin, MouseWheelUnit, Rect, ScrollArea, Ui, UiBuilder, pos2, vec2,
+    Align2, Context, Event, Frame, Margin, MouseWheelUnit, Pos2, RawInput, Rect, ScrollArea, Ui,
+    UiBuilder, pos2, vec2,
 };
 use klybbi_link::{Group, State, SwitchInfo, ToEngine, Version};
 
 /// How much one step of the mouse wheel changes the volume.
 const WHEEL_STEP: f32 = 4.0;
 
-const HEADER: f32 = 32.0;
 const SWITCH: f32 = 36.0;
 const VOLUME: f32 = 32.0;
 /// The name of a group above its switches.
@@ -28,6 +30,8 @@ const GAP: f32 = 6.0;
 
 /// Where text starts inside a row.
 const INSIDE: f32 = 8.0;
+/// Between the text of a switch and the end of its line.
+const END: f32 = 10.0;
 
 const WELCOME: &str = "Klybbi lives beside the clock. If you can't see its icon, click ^ there \
                        and drag it out.\n\nIt hears keys only to play sounds. It never saves or \
@@ -47,17 +51,30 @@ pub enum Update {
     Failed,
 }
 
+/// What is open.
+enum Page {
+    Switches,
+    Settings,
+    /// The sliders of the chosen sound.
+    Designer(Designer),
+}
+
 pub struct Panel {
-    pub state: State,
+    state: State,
     pub update: Update,
-    /// The settings are open.
-    settings: bool,
-    /// The settings are as high as the rest, so the window doesn't jump.
+    page: Page,
+    /// The user wants a new sound, and the engine is making it.
+    wants_new: bool,
+    /// The list has to show the chosen switch.
+    find_chosen: bool,
+    /// All pages are as high as the switches, so the window doesn't jump.
     height: f32,
     /// Part of a wheel step that wasn't enough to change the volume.
     wheel: f32,
     /// What the user changed, for the engine.
-    pub changes: Vec<ToEngine>,
+    changes: Vec<ToEngine>,
+    /// How many of them the engine got.
+    sent: u32,
 }
 
 impl Panel {
@@ -65,10 +82,71 @@ impl Panel {
         Self {
             state,
             update: Update::No,
-            settings: false,
+            page: Page::Switches,
+            wants_new: false,
+            find_chosen: true,
             height: 0.0,
             wheel: 0.0,
             changes: Vec::new(),
+            sent: 0,
+        }
+    }
+
+    /// What the engine has to hear.
+    pub fn take_changes(&mut self) -> Vec<ToEngine> {
+        let changes = std::mem::take(&mut self.changes);
+        let by_user = changes.iter().filter(|change| **change != ToEngine::Again);
+        self.sent += by_user.count() as u32;
+        changes
+    }
+
+    /// Lays the panel out once without a window, so the window has the right size at once.
+    pub fn measure(&mut self) -> f32 {
+        let ctx = Context::default();
+        install(&ctx);
+        let input = RawInput {
+            screen_rect: Some(Rect::from_min_size(Pos2::ZERO, vec2(WIDTH, 2_000.0))),
+            ..Default::default()
+        };
+        let _ = ctx.run_ui(input, |ui| {
+            self.ui(ui);
+        });
+        // Nobody saw it.
+        self.find_chosen = true;
+        self.height
+    }
+
+    /// Names that people wrote, so they can be in any language.
+    pub fn names(&self) -> impl Iterator<Item = &str> {
+        let switches = self.state.switches.iter();
+        switches.flat_map(|switch| [switch.name.as_str(), &switch.real])
+    }
+
+    /// Something changed in the engine.
+    pub fn hear(&mut self, state: State) {
+        if state.heard < self.sent {
+            // It doesn't know yet what the user did last, and must not undo that.
+            self.changes.push(ToEngine::Again);
+            return;
+        }
+        // More sounds above the chosen switch would move it out of sight.
+        self.find_chosen |= state.switches.len() != self.state.switches.len();
+        let is_other = state.switch != self.state.switch;
+        self.state = state;
+
+        if self.wants_new {
+            // All that the user did is done, so this is the new one.
+            self.wants_new = false;
+            self.open_designer();
+        } else if let Page::Designer(designer) = &self.page
+            && !self.chosen().is_some_and(|chosen| designer.shows(chosen))
+        {
+            // Another program changed this sound, or it is gone, and then the sliders must not
+            // change another one.
+            self.page = Page::Switches;
+            if !is_other {
+                self.open_designer();
+            }
         }
     }
 
@@ -77,22 +155,67 @@ impl Panel {
         let frame = Frame::NONE.inner_margin(Margin::same(EDGE as i8));
         let shown = frame.show(ui, |ui| {
             ui.spacing_mut().item_spacing = vec2(0.0, 0.0);
-            if self.settings {
-                self.settings(ui);
-                return;
+            let top = ui.cursor().top();
+            // The page puts itself back if it stays open.
+            match std::mem::replace(&mut self.page, Page::Switches) {
+                Page::Switches => self.switches(ui),
+                Page::Settings => self.settings(ui, top),
+                Page::Designer(designer) => self.designer(ui, designer),
             }
-            self.header(ui);
-            ui.add_space(GAP);
-            if self.state.first_time {
-                self.welcome(ui);
+            let bottom = top + self.height - 2.0 * EDGE;
+            if !matches!(self.page, Page::Switches) {
+                ui.add_space((bottom - ui.cursor().top()).max(0.0));
             }
-            self.list(ui);
-            ui.add_space(GAP);
-            self.volume(ui);
-            self.offer_update(ui);
         });
         self.height = shown.response.rect.height();
         self.height
+    }
+
+    fn switches(&mut self, ui: &mut Ui) {
+        self.header(ui);
+        ui.add_space(GAP);
+        if self.state.first_time {
+            self.welcome(ui);
+        }
+        self.list(ui);
+        ui.add_space(GAP);
+        self.volume(ui);
+        self.offer_update(ui);
+    }
+
+    fn designer(&mut self, ui: &mut Ui, mut designer: Designer) {
+        let (sounding, unsaved) = (self.sounding(), self.state.unsaved);
+        let id = &self.state.switch;
+        let stays = designer.ui(ui, id, sounding, unsaved, &mut self.changes);
+        // The list shows it at once.
+        let mut switches = self.state.switches.iter_mut();
+        if let Some(chosen) = switches.find(|switch| switch.id == *id) {
+            chosen.design = Some(designer.values());
+            chosen.group = designer.group();
+            chosen.name = designer.name();
+        }
+        if let Some(ToEngine::DeleteSound(id)) = self.changes.last() {
+            self.state.switches.retain(|switch| switch.id != *id);
+        }
+        if stays {
+            self.page = Page::Designer(designer);
+        } else {
+            self.find_chosen = true;
+        }
+    }
+
+    /// Opens the sliders of the chosen sound.
+    fn open_designer(&mut self) {
+        let chosen = self.chosen();
+        let designer = chosen.and_then(|switch| Some(Designer::new(&switch.name, switch.design?)));
+        if let Some(designer) = designer {
+            self.page = Page::Designer(designer);
+        }
+    }
+
+    fn chosen(&self) -> Option<&SwitchInfo> {
+        let mut switches = self.state.switches.iter();
+        switches.find(|switch| switch.id == self.state.switch)
     }
 
     fn sounding(&self) -> bool {
@@ -101,8 +224,7 @@ impl Panel {
 
     /// How the chosen switch sounds. Color means sound, so it is gray while Klybbi is quiet.
     fn group(&self) -> Group {
-        let mut switches = self.state.switches.iter();
-        match switches.find(|switch| switch.id == self.state.switch) {
+        match self.chosen() {
             Some(switch) if self.sounding() => switch.group,
             _ => Group::Quiet,
         }
@@ -129,7 +251,7 @@ impl Panel {
             vec2(32.0, 28.0),
         );
         if dots(ui, more, "Settings").clicked() {
-            self.settings = true;
+            self.page = Page::Settings;
         }
         let place = Rect::from_center_size(
             pos2(place.right() - 26.0, place.center().y),
@@ -188,12 +310,9 @@ impl Panel {
     }
 
     /// Everything that is not needed every day.
-    fn settings(&mut self, ui: &mut Ui) {
-        let top = ui.cursor().top();
+    fn settings(&mut self, ui: &mut Ui, top: f32) {
         let place = row(ui, HEADER);
-        if back(ui, place, "Settings").clicked() {
-            self.settings = false;
-        }
+        let mut stays = !back(ui, place, "Settings").clicked();
         ui.add_space(GAP);
 
         let state = &mut self.state;
@@ -232,9 +351,12 @@ impl Panel {
         let places = in_tile(ui, actions.len());
         for ((name, change), place) in actions.into_iter().zip(places) {
             if setting(ui, place, name, None).clicked() {
-                self.settings = change == ToEngine::Exit;
+                stays = change == ToEngine::Exit;
                 self.changes.push(change);
             }
+        }
+        if stays {
+            self.page = Page::Settings;
         }
 
         let bottom = top + self.height - 2.0 * EDGE;
@@ -250,14 +372,22 @@ impl Panel {
         );
     }
 
-    /// The switches, by how they sound. It scrolls when there are many.
+    /// The user's own sounds, and then the switches by how they sound. It scrolls when there
+    /// are many.
     fn list(&mut self, ui: &mut Ui) {
         let mut switches = self.state.switches.clone();
-        switches.sort_by(|a, b| (a.group, &a.name).cmp(&(b.group, &b.name)));
-        let starts_group =
-            |index: usize| index == 0 || switches[index].group != switches[index - 1].group;
+        switches.sort_by_cached_key(|switch| {
+            let group = (!switch.yours).then_some(switch.group);
+            (group, switch.name.to_lowercase(), switch.id.clone())
+        });
+        let starts_group = |index: usize| {
+            let group = switches[index].group;
+            let before = index.checked_sub(1).map(|index| &switches[index]);
+            let is_same = before.is_some_and(|before| !before.yours && before.group == group);
+            !switches[index].yours && !is_same
+        };
 
-        let mut whole = PAD;
+        let mut whole = PAD + HEADING + SWITCH;
         let mut chosen = whole;
         for (index, switch) in switches.iter().enumerate() {
             whole += if starts_group(index) { HEADING } else { 0.0 };
@@ -278,13 +408,13 @@ impl Panel {
             let mut area = ScrollArea::vertical()
                 .auto_shrink(false)
                 .scroll_bar_rect(bar);
-            let opened = ui.id().with("opened");
-            if !ui.data_mut(|data| std::mem::replace(data.get_temp_mut_or(opened, false), true))
-                && chosen + SWITCH > place.height()
-            {
+            if std::mem::replace(&mut self.find_chosen, false) {
+                // In the middle, unless it is in sight from the top.
+                let in_sight = chosen + SWITCH + PAD <= place.height();
                 let above = (place.height() - SWITCH) / 2.0;
                 let most = whole - place.height();
-                area = area.vertical_scroll_offset((chosen - above).clamp(0.0, most));
+                let offset = if in_sight { 0.0 } else { chosen - above };
+                area = area.vertical_scroll_offset(offset.clamp(0.0, most));
             }
             area.show(ui, |ui| {
                 let top = ui.cursor().top();
@@ -295,11 +425,14 @@ impl Panel {
                 );
                 chosen_field(ui, field.shrink2(vec2(PAD, 0.0)));
                 ui.add_space(PAD);
+                heading(ui, "Yours");
+                self.new_sound(ui);
                 for (index, switch) in switches.iter().enumerate() {
                     if starts_group(index) {
                         heading(ui, group(switch.group));
                     }
-                    self.switch(ui, switch);
+                    // Two sounds may have the same name.
+                    ui.push_id(&switch.id, |ui| self.switch(ui, switch));
                 }
                 ui.add_space(PAD);
             });
@@ -307,17 +440,47 @@ impl Panel {
         cut_corners(ui, place);
     }
 
+    fn new_sound(&mut self, ui: &mut Ui) {
+        let place = row(ui, SWITCH).shrink2(vec2(PAD, 0.0));
+        let shown = new_row(ui, place, "New sound");
+        if shown.gained_focus() {
+            ui.scroll_to_rect(place, None);
+        }
+        // It opens when the engine has made it.
+        if shown.clicked() && !self.wants_new {
+            self.wants_new = true;
+            self.changes.push(ToEngine::NewSound);
+        }
+    }
+
     fn switch(&mut self, ui: &mut Ui, switch: &SwitchInfo) {
         let chosen = switch.id == self.state.switch;
         let color = colors(ui).group(self.group());
         let place = row(ui, SWITCH).shrink2(vec2(PAD, 0.0));
-        let shown = switch_row(ui, place, &switch.name, &switch.real, chosen, color);
-        if shown.gained_focus() {
+        let (real, free) = if switch.design.is_some() {
+            ("", EDIT)
+        } else {
+            (switch.real.as_str(), END)
+        };
+        let shown = switch_row(ui, place, &switch.name, real, free, chosen, color);
+        let mut has_focus = shown.gained_focus();
+        let mut opens = false;
+        if switch.design.is_some() {
+            let shown = edit(ui, place, &format!("Edit {}", switch.name), chosen);
+            has_focus |= shown.gained_focus();
+            opens = shown.clicked();
+        }
+        if has_focus {
             ui.scroll_to_rect(place, None);
         }
-        if shown.clicked() {
+        if opens || shown.clicked() {
+            self.wants_new = false;
             self.state.switch.clone_from(&switch.id);
+            // Also if it is chosen already, so the engine knows which sound changes.
             self.changes.push(ToEngine::Pick(switch.id.clone()));
+        }
+        if opens {
+            self.open_designer();
         }
     }
 
@@ -329,7 +492,9 @@ impl Panel {
             pos2(place.left() + PAD + NAME, place.top()),
             pos2(place.right() - INSIDE, place.bottom()),
         );
-        let slider = slider(ui, rail, "Volume", &mut self.state.volume);
+        // Not in the color of the switch, because this is not about how it sounds.
+        let color = colors(ui).quiet;
+        let slider = slider(ui, rail, "Volume", &mut self.state.volume, color);
         if here {
             self.volume_by_wheel(ui);
         }
@@ -434,6 +599,7 @@ fn in_tile(ui: &mut Ui, count: usize) -> impl Iterator<Item = Rect> + use<> {
 mod tests {
     use super::*;
     use crate::theme;
+    use crate::widgets::both_names;
     use eframe::egui::Key;
     use eframe::egui::accesskit::Role;
     use egui_kittest::Harness;
@@ -445,6 +611,8 @@ mod tests {
             name: name.into(),
             real: String::new(),
             group,
+            yours: false,
+            design: None,
         };
         State {
             on: true,
@@ -462,7 +630,30 @@ mod tests {
             release_sounds: true,
             start_with_windows: false,
             look_for_updates: true,
+            unsaved: false,
+            heard: 0,
         }
+    }
+
+    const SLIDERS: [u8; 6] = [45, 0, 25, 4, 45, 38];
+
+    fn mine(name: &str) -> SwitchInfo {
+        SwitchInfo {
+            id: format!("C:\\Klybbi Sounds\\{name}.zip"),
+            name: name.into(),
+            real: String::new(),
+            group: Group::Creamy,
+            yours: true,
+            design: Some(SLIDERS),
+        }
+    }
+
+    /// With two sounds that the user made, and the second one chosen.
+    fn with_mine() -> State {
+        let mut state = state();
+        state.switches.extend([mine("Cloud"), mine("Rain")]);
+        state.switch = mine("Rain").id;
+        state
     }
 
     /// Our name and the real name of a switch share one line.
@@ -471,13 +662,7 @@ mod tests {
         let ctx = eframe::egui::Context::default();
         theme::install(&ctx);
         let _ = ctx.run_ui(eframe::egui::RawInput::default(), |ui| {
-            let room = theme::WIDTH - 2.0 * theme::EDGE - 2.0 * PAD - NAME - 10.0;
-            let wide = |words: &str, font| {
-                let words = ui
-                    .painter()
-                    .layout_no_wrap(words.into(), font, colors(ui).text);
-                words.size().x
-            };
+            let room = theme::WIDTH - 2.0 * theme::EDGE - 2.0 * PAD - NAME - END;
             let mut count = 0;
             for folder in std::fs::read_dir("../profiles").unwrap() {
                 let file = folder.unwrap().path().join("profile.toml");
@@ -489,12 +674,20 @@ mod tests {
                 };
                 let (name, real) = (value("name"), value("description"));
                 let real = real.strip_prefix("Recorded from ").unwrap();
-                let used = wide(&name, theme::medium(theme::TEXT))
-                    + wide(real.trim_end_matches('.'), theme::regular(theme::SMALL));
-                assert!(used + 6.0 <= room, "{name}, {real}: {used} of {room}");
+                let names = both_names(ui, room, &name, real.trim_end_matches('.'));
+                assert!(names.iter().all(|name| !name.elided), "{name}, {real}");
                 count += 1;
             }
             assert!(count >= 18);
+
+            // Packs from other people can say anything.
+            let long = "A very long name that never fits in one line";
+            for (name, real) in [(long, ""), (long, "Real"), ("Rain", long), (long, long)] {
+                let [name, real] = both_names(ui, room, name, real);
+                assert!(name.elided || real.elided);
+                assert!(name.size().x + real.size().x + 6.0 <= room + 0.1);
+                assert!(name.size().x > 20.0);
+            }
         });
     }
 
@@ -512,6 +705,8 @@ mod tests {
             name: format!("Switch {number:02}"),
             real: "Topre Purple Hybrid".into(),
             group: groups[number % 5],
+            yours: false,
+            design: None,
         });
         State {
             switches: switches.collect(),
@@ -521,7 +716,10 @@ mod tests {
     }
 
     fn open(state: State) -> Harness<'static, Panel> {
-        let harness = Harness::builder().with_size(vec2(theme::WIDTH, 500.0));
+        let mut panel = Panel::new(state);
+        let height = panel.measure();
+        // The test tool leaves 8 points free on all sides.
+        let harness = Harness::builder().with_size(vec2(theme::WIDTH + 16.0, 600.0));
         let mut ready = false;
         let mut harness = harness.build_ui_state(
             move |ui, panel: &mut Panel| {
@@ -532,9 +730,10 @@ mod tests {
                     theme::install(ui.ctx());
                 }
             },
-            Panel::new(state),
+            panel,
         );
         harness.run();
+        assert_eq!(harness.state().height, height);
         harness
     }
 
@@ -543,8 +742,27 @@ mod tests {
         harness.run();
     }
 
+    /// Some switches are out of sight at first.
+    fn scroll_to(harness: &mut Harness<'_, Panel>, button: &str) {
+        harness
+            .get_by_role_and_label(Role::Button, button)
+            .scroll_to_me();
+        // It is animated, so `run` would wait too long.
+        harness.run_steps(60);
+    }
+
     fn changes(harness: &mut Harness<'_, Panel>) -> Vec<ToEngine> {
-        std::mem::take(&mut harness.state_mut().changes)
+        harness.state_mut().take_changes()
+    }
+
+    /// The engine knows everything that the user did, and says this.
+    fn hear(harness: &mut Harness<'_, Panel>, mut state: State) {
+        changes(harness);
+        let panel = harness.state_mut();
+        state.heard = panel.sent;
+        panel.hear(state);
+        assert_eq!(panel.take_changes(), []);
+        harness.run();
     }
 
     #[test]
@@ -556,6 +774,7 @@ mod tests {
             ("thunder", "Thunder"),
             ("custard", "Custard"),
         ] {
+            scroll_to(&mut panel, name);
             click(&mut panel, name);
             assert_eq!(changes(&mut panel), [ToEngine::Pick(id.into())]);
             assert_eq!(panel.state().state.switch, id);
@@ -569,7 +788,7 @@ mod tests {
         let height = |state| open(state).state().height;
         assert_eq!(height(many()), height(eight));
         assert!(height(many()) < 340.0, "{}", height(many()));
-        assert!(height(state()) < height(many()) + 0.1);
+        assert_eq!(height(state()), height(many()));
     }
 
     #[test]
@@ -633,6 +852,354 @@ mod tests {
         click(&mut panel, "Mute for 1 hour");
         assert_eq!(changes(&mut panel), [ToEngine::MuteForAnHour]);
         assert!(panel.query_by_label("Switch 20").is_some());
+    }
+
+    #[test]
+    fn a_new_sound_opens_when_the_engine_has_made_it() {
+        for before in [state(), with_mine()] {
+            let mut panel = open(before.clone());
+            click(&mut panel, "New sound");
+            assert_eq!(changes(&mut panel), [ToEngine::NewSound]);
+            // This is from before the click, and a second click makes no second sound.
+            let mut old = before.clone();
+            old.switch = "bamboo".into();
+            panel.state_mut().hear(old);
+            panel.run();
+            click(&mut panel, "New sound");
+            assert_eq!(changes(&mut panel), [ToEngine::Again]);
+
+            let mut after = before;
+            after.switches.push(mine("My sound"));
+            after.switch = mine("My sound").id;
+            hear(&mut panel, after);
+            let name = panel.get_by_role_and_label(Role::TextInput, "Name");
+            assert_eq!(name.value().as_deref(), Some("My sound"));
+            assert!(panel.query_by_label("New sound").is_none());
+
+            click(&mut panel, "Back");
+            assert_eq!(changes(&mut panel), []);
+            assert!(panel.query_by_label("Edit My sound").is_some());
+        }
+    }
+
+    /// The engine says something just before it hears what the user did.
+    #[test]
+    fn old_news_never_undoes_a_click() {
+        let mut panel = open(with_mine());
+        click(&mut panel, "Edit Cloud");
+        let picked = [ToEngine::Pick(mine("Cloud").id)];
+        assert_eq!(changes(&mut panel), picked);
+        // In this one, Rain is still chosen.
+        let mut state = with_mine();
+        state.volume = 20;
+        panel.state_mut().hear(state.clone());
+        panel.run();
+        let name = panel.get_by_role_and_label(Role::TextInput, "Name");
+        assert_eq!(name.value().as_deref(), Some("Cloud"));
+        assert_eq!(panel.state().state.volume, 80);
+        assert_eq!(changes(&mut panel), [ToEngine::Again]);
+
+        // The next one knows it, and the question isn't counted.
+        state.switch = mine("Cloud").id;
+        state.heard = 1;
+        panel.state_mut().hear(state);
+        panel.run();
+        assert_eq!(panel.state().state.volume, 20);
+        assert_eq!(changes(&mut panel), []);
+        assert!(panel.query_by_label("New sound").is_none());
+    }
+
+    #[test]
+    fn every_slider_changes_the_sound() {
+        let slid = |sliders| ToEngine::ChangeSound(mine("Rain").id, sliders);
+        let mut panel = open(with_mine());
+        click(&mut panel, "Edit Rain");
+        assert_eq!(changes(&mut panel), [ToEngine::Pick(mine("Rain").id)]);
+        let mut expected = SLIDERS;
+        for (index, name) in ["Depth", "Click", "Body", "Spring", "Length", "Softness"]
+            .into_iter()
+            .enumerate()
+        {
+            panel.get_by_role_and_label(Role::Slider, name).focus();
+            panel.run();
+            panel.key_press(Key::ArrowRight);
+            panel.run();
+            expected[index] += 1;
+            assert_eq!(changes(&mut panel), [slid(expected)]);
+        }
+        for _ in 0..6 {
+            click(&mut panel, "Undo");
+        }
+        let undone = changes(&mut panel);
+        assert_eq!(undone.len(), 6);
+        assert_eq!(undone.last(), Some(&slid(SLIDERS)));
+        click(&mut panel, "Undo");
+        assert_eq!(changes(&mut panel), [], "there is nothing left to undo");
+        let ctrl = eframe::egui::Modifiers::COMMAND;
+        panel.key_press_modifiers(ctrl, Key::Y);
+        panel.run();
+        assert_eq!(changes(&mut panel).len(), 1);
+        panel.key_press_modifiers(ctrl, Key::Z);
+        panel.run();
+        assert_eq!(changes(&mut panel), [slid(SLIDERS)]);
+
+        click(&mut panel, "Surprise me");
+        let surprise = changes(&mut panel);
+        let [ToEngine::ChangeSound(_, sliders)] = surprise.as_slice() else {
+            panic!("{surprise:?}");
+        };
+        click(&mut panel, "Back");
+        let chosen = panel.state().chosen().unwrap();
+        assert_eq!(chosen.design.as_ref(), Some(sliders));
+    }
+
+    #[test]
+    fn the_color_follows_the_sliders() {
+        let mut panel = open(with_mine());
+        click(&mut panel, "Edit Rain");
+        let click_slider = panel.get_by_role_and_label(Role::Slider, "Click").rect();
+        assert_eq!(panel.state().group(), Group::Creamy);
+        for (at, group) in [(0.9, Group::Clicky), (0.0, Group::Creamy)] {
+            let at = click_slider.lerp_inside(vec2(at, 0.5));
+            panel.drag_at(at);
+            panel.run();
+            panel.drop_at(at);
+            panel.run();
+            assert_eq!(panel.state().group(), group);
+        }
+    }
+
+    #[test]
+    fn a_sound_can_get_another_name() {
+        let mut panel = open(with_mine());
+        click(&mut panel, "Edit Rain");
+        changes(&mut panel);
+        let field = panel.get_by_role_and_label(Role::TextInput, "Name");
+        field.focus();
+        panel.run();
+        panel.event(Event::Text("drop".into()));
+        panel.run();
+        let new = panel.get_by_role_and_label(Role::TextInput, "Name").value();
+        let new = new.unwrap();
+        assert!(new.contains("drop") && new.len() == 8, "{new}");
+        let renamed = |name: &str| ToEngine::RenameSound(mine("Rain").id, name.into());
+        assert_eq!(changes(&mut panel), [renamed(&new)]);
+
+        // Without any letter, it gets the name back that it had before.
+        for _ in 0..8 {
+            panel.key_press(Key::End);
+            panel.key_press(Key::Backspace);
+            panel.run();
+        }
+        assert_eq!(changes(&mut panel).last(), Some(&renamed("Rain")));
+        panel.key_press(Key::Enter);
+        panel.run();
+        let field = panel.get_by_role_and_label(Role::TextInput, "Name");
+        assert_eq!(field.value().as_deref(), Some("Rain"));
+        field.focus();
+        panel.run();
+        for _ in 0..4 {
+            panel.key_press(Key::End);
+            panel.key_press(Key::Backspace);
+        }
+        panel.event(Event::Text(new.clone()));
+        panel.run();
+        assert_eq!(changes(&mut panel).last(), Some(&renamed(&new)));
+
+        // It may have to go in another file, and that must not close the page.
+        let mut state = with_mine();
+        state.switches.last_mut().unwrap().id = "elsewhere".into();
+        state.switches.last_mut().unwrap().name.clone_from(&new);
+        state.switch = "elsewhere".into();
+        hear(&mut panel, state);
+        click(&mut panel, "Back");
+        click(&mut panel, &format!("Edit {new}"));
+        assert_eq!(changes(&mut panel), [ToEngine::Pick("elsewhere".into())]);
+    }
+
+    #[test]
+    fn a_deleted_sound_goes_away() {
+        let mut panel = open(with_mine());
+        click(&mut panel, "Edit Rain");
+        changes(&mut panel);
+        click(&mut panel, "Delete");
+        assert_eq!(
+            changes(&mut panel),
+            [ToEngine::DeleteSound(mine("Rain").id)]
+        );
+        assert!(panel.query_by_label("New sound").is_some());
+    }
+
+    /// For example, OneDrive brings a change from another PC.
+    #[test]
+    fn the_page_shows_what_another_program_changed() {
+        let mut panel = open(with_mine());
+        click(&mut panel, "Edit Rain");
+        let mut state = with_mine();
+        let rain = state.switches.last_mut().unwrap();
+        (rain.name, rain.design) = ("Sun".into(), Some([9; 6]));
+        hear(&mut panel, state.clone());
+        let field = |panel: &Harness<'_, Panel>| {
+            let field = panel.get_by_role_and_label(Role::TextInput, "Name");
+            field.value().unwrap()
+        };
+        assert_eq!(field(&panel), "Sun");
+        panel.get_by_role_and_label(Role::Slider, "Depth").focus();
+        panel.run();
+        panel.key_press(Key::ArrowRight);
+        panel.run();
+        let id = mine("Rain").id;
+        let slid = ToEngine::ChangeSound(id.clone(), [10, 9, 9, 9, 9, 9]);
+        assert_eq!(changes(&mut panel), [slid]);
+
+        // But news that isn't about it doesn't disturb someone who types a new name.
+        panel.get_by_role_and_label(Role::TextInput, "Name").focus();
+        panel.run();
+        for _ in 0..3 {
+            panel.key_press(Key::End);
+            panel.key_press(Key::Backspace);
+            panel.run();
+        }
+        assert_eq!(field(&panel), "");
+        state.switches.last_mut().unwrap().design = Some([10, 9, 9, 9, 9, 9]);
+        state.volume = 20;
+        hear(&mut panel, state);
+        assert_eq!(field(&panel), "");
+        panel.event(Event::Text("My ".into()));
+        panel.run();
+        let typed = ToEngine::RenameSound(id, "My".into());
+        assert_eq!(changes(&mut panel).last(), Some(&typed));
+        assert_eq!(field(&panel), "My ");
+    }
+
+    /// Its file may be gone. The sliders must not change the sound that plays instead.
+    #[test]
+    fn the_page_closes_if_its_sound_is_gone() {
+        for back in [mine("Cloud").id, "bamboo".into()] {
+            let mut panel = open(with_mine());
+            click(&mut panel, "Edit Rain");
+            let mut state = with_mine();
+            state.switches.pop();
+            state.switch.clone_from(&back);
+            hear(&mut panel, state);
+            assert!(panel.query_by_label("New sound").is_some(), "{back}");
+            let chosen = panel.state().chosen().unwrap();
+            assert_eq!(chosen.id, back);
+            assert_ne!(chosen.name, "Rain");
+        }
+    }
+
+    #[test]
+    fn the_page_says_why_nothing_is_heard_or_saved() {
+        let open_page = |state: State| {
+            let mut panel = open(state);
+            click(&mut panel, "Edit Rain");
+            panel.hover_at(pos2(1.0, 1.0));
+            panel.run();
+            panel
+        };
+        let normal = open_page(with_mine());
+        assert!(normal.query_by_label_contains("saves itself").is_some());
+        let off = open_page(State {
+            on: false,
+            ..with_mine()
+        });
+        assert!(off.query_by_label_contains("is off").is_some());
+        let unsaved = open_page(State {
+            unsaved: true,
+            ..with_mine()
+        });
+        assert!(unsaved.query_by_label_contains("can't save").is_some());
+
+        let mut normal = normal;
+        normal.get_by_role_and_label(Role::Button, "Delete").hover();
+        normal.run();
+        assert!(normal.query_by_label_contains("Recycle Bin").is_some());
+        normal.get_by_role_and_label(Role::Slider, "Depth").hover();
+        normal.run();
+        assert!(normal.query_by_label("Deep and low").is_some());
+    }
+
+    #[test]
+    fn all_pages_are_as_high_as_the_switches() {
+        for state in [with_mine(), many()] {
+            let mut state = state;
+            if state.switches.len() > 20 {
+                state.switches.push(mine("Rain"));
+            }
+            let mut panel = open(state);
+            let height = panel.state().height;
+            scroll_to(&mut panel, "Edit Rain");
+            for button in ["Edit Rain", "Back", "Settings", "Back"] {
+                click(&mut panel, button);
+                assert_eq!(panel.state().height, height, "after {button}");
+            }
+        }
+    }
+
+    #[test]
+    fn the_users_sounds_come_first_and_a_long_name_is_cut() {
+        let mut state = with_mine();
+        let long = "A very long name that never fits in one line of the list";
+        state.switches.push(mine(long));
+        let panel = open(state);
+        let top = |name: &str| {
+            let shown = panel.get_by_role_and_label(Role::Button, name);
+            shown.rect().top()
+        };
+        let order = ["New sound", long, "Cloud", "Rain", "Custard", "Bamboo"];
+        assert!(order.map(top).is_sorted_by(|a, b| a < b));
+    }
+
+    /// People can call a sound anything, also like another one or like a button.
+    #[test]
+    fn every_row_is_its_own_whatever_its_name_is() {
+        let mut state = state();
+        let names = ["Rain", "Rain", "New sound", "Settings", "Custard"];
+        for (number, name) in names.into_iter().enumerate() {
+            let id = format!("{number}.zip");
+            state.switches.push(SwitchInfo { id, ..mine(name) });
+        }
+        let mut panel = open(state);
+        for (name, ids) in [
+            ("Edit Rain", vec!["0.zip", "1.zip"]),
+            ("Rain", vec!["0.zip", "1.zip"]),
+            ("Edit New sound", vec!["2.zip"]),
+            ("Edit Settings", vec!["3.zip"]),
+            ("Custard", vec!["4.zip", "custard"]),
+        ] {
+            let all = panel.get_all_by_role_and_label(Role::Button, name);
+            assert_eq!(all.count(), ids.len(), "{name}");
+            for (index, id) in ids.into_iter().enumerate() {
+                for scrolls in [true, false] {
+                    let mut all = panel.get_all_by_role_and_label(Role::Button, name);
+                    let row = all.nth(index).unwrap();
+                    if scrolls {
+                        row.scroll_to_me();
+                    } else {
+                        row.click();
+                    }
+                    drop(all);
+                    panel.run_steps(60);
+                }
+                assert_eq!(changes(&mut panel), [ToEngine::Pick(id.into())]);
+                if name.starts_with("Edit") {
+                    click(&mut panel, "Back");
+                }
+            }
+        }
+    }
+
+    #[test]
+    fn a_pack_without_sliders_can_only_be_picked() {
+        let mut state = with_mine();
+        for switch in &mut state.switches {
+            switch.design = None;
+        }
+        let mut panel = open(state);
+        assert!(panel.query_by_label("Edit Rain").is_none());
+        click(&mut panel, "Cloud");
+        assert_eq!(changes(&mut panel), [ToEngine::Pick(mine("Cloud").id)]);
     }
 
     #[test]
@@ -754,7 +1321,7 @@ mod tests {
     fn everything_works_with_only_the_keyboard() {
         let mut panel = open(state());
         let mut seen = Vec::new();
-        for _ in 0..7 {
+        for _ in 0..8 {
             panel.key_press(Key::Tab);
             panel.run();
             let focused = panel.query_all(By::new().predicate(|node| node.is_focused()));
@@ -763,6 +1330,7 @@ mod tests {
         let all = [
             "Settings",
             "Klybbi sounds",
+            "New sound",
             "Custard",
             "Bamboo",
             "Pepper",
@@ -771,7 +1339,7 @@ mod tests {
         ];
         assert_eq!(seen, all);
 
-        for _ in 0..4 {
+        for _ in 0..5 {
             panel.key_press(Key::Tab);
             panel.run();
         }

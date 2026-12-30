@@ -1,9 +1,9 @@
 //! Sounds that people design with sliders. The rules are in `profile-spec/DESIGN.md`.
 
-use crate::SAMPLE_RATE;
 use crate::synth::{Movement, PRESS, RELEASE, sound};
 use crate::zip_writer::ZipWriter;
-use serde::Serialize;
+use crate::{Category, SAMPLE_RATE};
+use serde::{Deserialize, Serialize};
 use std::io::Cursor;
 
 /// A design must always sound the same, also years later. If its sound has to change,
@@ -31,12 +31,12 @@ pub struct Design {
 }
 
 /// Five designs to start from, one for each sound group.
-pub const STARTING_POINTS: [(&str, Design); 5] = [
-    ("creamy", design([45, 0, 25, 4, 45, 38])),
-    ("thocky", design([80, 0, 62, 3, 58, 45])),
-    ("clacky", design([18, 0, 30, 10, 40, 4])),
-    ("clicky", design([35, 78, 25, 14, 42, 10])),
-    ("quiet", design([68, 0, 12, 0, 18, 92])),
+pub const STARTING_POINTS: [(Category, Design); 5] = [
+    (Category::Creamy, design([45, 0, 25, 4, 45, 38])),
+    (Category::Thocky, design([80, 0, 62, 3, 58, 45])),
+    (Category::Clacky, design([18, 0, 30, 10, 40, 4])),
+    (Category::Clicky, design([35, 78, 25, 14, 42, 10])),
+    (Category::Quiet, design([68, 0, 12, 0, 18, 92])),
 ];
 
 /// "Surprise me" picks each value from this range, so the result still sounds good.
@@ -73,6 +73,38 @@ impl Design {
         ]
     }
 
+    /// The sound group that is closest, for the color. A click is heard above everything
+    /// else, so it counts double. The website does the same.
+    pub fn category(self) -> Category {
+        let distance = |start: Design| -> i32 {
+            let sliders = self.values().into_iter().zip(start.values());
+            let apart = sliders.enumerate().map(|(slider, (here, there))| {
+                let weight = if slider == 1 { 2 } else { 1 };
+                (weight * (i32::from(here) - i32::from(there))).pow(2)
+            });
+            apart.sum()
+        };
+        let starts = STARTING_POINTS.into_iter();
+        let closest = starts.min_by_key(|(_, start)| distance(*start));
+        closest.map_or(Category::Quiet, |(category, _)| category)
+    }
+
+    /// Reads the `[design]` of a sound pack. `None` if something is wrong with it, or if this
+    /// app is too old for it.
+    #[cfg(feature = "packs")]
+    pub(crate) fn from_toml(sliders: toml::Value) -> Option<Self> {
+        let sliders: Sliders = sliders.try_into().ok()?;
+        let values = [
+            sliders.depth,
+            sliders.click,
+            sliders.body,
+            sliders.spring,
+            sliders.length,
+            sliders.softness,
+        ];
+        Self::new(sliders.version, values)
+    }
+
     /// One number for all its sounds, to prove that they never change.
     pub fn checksum(self) -> u32 {
         let mut all = crc32fast::Hasher::new();
@@ -87,12 +119,23 @@ impl Design {
     /// The pack is only valid if `name` and `author` follow the rules in `FORMAT.md`.
     pub fn to_zip(self, name: &str, author: &str) -> Vec<u8> {
         let mut zip = ZipWriter::default();
+        let [depth, click, body, spring, length, softness] = self.values().map(u32::from);
         let profile = Profile {
             format_version: crate::FORMAT_VERSION,
             name,
             author,
             license: "CC0",
             description: "Designed in Klybbi.",
+            category: self.category(),
+            design: Sliders {
+                version: DESIGN_VERSION,
+                depth,
+                click,
+                body,
+                spring,
+                length,
+                softness,
+            },
             default: Keys::new("key", 5, 3),
             keys: Special {
                 space: Keys::new("space", 2, 1),
@@ -153,8 +196,23 @@ struct Profile<'a> {
     author: &'a str,
     license: &'a str,
     description: &'a str,
+    category: Category,
+    design: Sliders,
     default: Keys,
     keys: Special,
+}
+
+/// With these, the sound can be changed again.
+#[derive(Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+struct Sliders {
+    version: u32,
+    depth: u32,
+    click: u32,
+    body: u32,
+    spring: u32,
+    length: u32,
+    softness: u32,
 }
 
 #[derive(Serialize)]
@@ -291,7 +349,9 @@ mod tests {
                 (pack.name.as_str(), pack.author.as_str()),
                 ("Name \"1\" \\ é", "Me")
             );
-            assert!(pack.notes.is_empty(), "{category}: {:?}", pack.notes);
+            assert!(pack.notes.is_empty(), "{category:?}: {:?}", pack.notes);
+            assert_eq!((pack.category, pack.design), (Some(category), Some(design)));
+            assert!(pack.is_only_its_design());
             let count = |key, motion| pack.switch.choice(Key::from_name(key), motion).sounds.len();
             for (key, down, up) in [
                 ("KeyA", 5, 3),
@@ -313,6 +373,40 @@ mod tests {
             let made = design.sounds().map(|(_, samples)| samples.len());
             assert_eq!(from_pack.sum::<usize>(), made.sum::<usize>());
         }
+    }
+
+    #[test]
+    fn a_pack_with_anything_else_in_it_is_more_than_its_design() {
+        let design = STARTING_POINTS[0].1;
+        let zip = design.to_zip("Name", "Me");
+        let pack = || Profile::from_zip(&zip).unwrap();
+        let changes: [fn(&mut Profile); 7] = [
+            |pack| pack.design = None,
+            |pack| pack.design = Some(STARTING_POINTS[1].1),
+            |pack| pack.category = None,
+            |pack| pack.license = "MIT".into(),
+            |pack| pack.credits = "Anna".into(),
+            |pack| pack.notes.push("color".into()),
+            |pack| pack.switch.unknown[0].volume = 0.5,
+        ];
+        for (index, change) in changes.into_iter().enumerate() {
+            let mut pack = pack();
+            assert!(pack.is_only_its_design());
+            change(&mut pack);
+            assert!(!pack.is_only_its_design(), "change {index}");
+        }
+    }
+
+    /// The website has the same test.
+    #[test]
+    fn the_color_is_that_of_the_closest_starting_point() {
+        for (category, design) in STARTING_POINTS {
+            assert_eq!(design.category(), category);
+        }
+        let category = |values| Design::new(DESIGN_VERSION, values).unwrap().category();
+        // A deep sound with a strong click is clicky, not thocky.
+        assert_eq!(category([80, 70, 62, 3, 58, 45]), Category::Clicky);
+        assert_eq!(category([85, 10, 70, 0, 60, 50]), Category::Thocky);
     }
 
     #[test]
@@ -361,8 +455,11 @@ mod tests {
         for (category, design) in STARTING_POINTS {
             let [key, space, up] = ["key_down_1.wav", "space_down_1.wav", "key_up_1.wav"]
                 .map(|file| one(design, file));
-            assert!(above(&space, 2_000.0) < above(&key, 2_000.0), "{category}");
-            assert!(energy(&up) < energy(&key) * 0.6, "{category}");
+            assert!(
+                above(&space, 2_000.0) < above(&key, 2_000.0),
+                "{category:?}"
+            );
+            assert!(energy(&up) < energy(&key) * 0.6, "{category:?}");
         }
     }
 
@@ -373,7 +470,7 @@ mod tests {
             let count = sounds.len();
             sounds.sort();
             sounds.dedup();
-            assert_eq!(sounds.len(), count, "{category}");
+            assert_eq!(sounds.len(), count, "{category:?}");
         }
     }
 
@@ -414,7 +511,7 @@ mod tests {
             .iter()
             .zip(STARTING_POINTS)
         {
-            assert_eq!(point["category"], category);
+            assert_eq!(point["category"], category.name());
             assert_eq!(
                 names.map(|name| point[name].as_u64().unwrap()),
                 design.values().map(u64::from)
