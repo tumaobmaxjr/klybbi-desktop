@@ -24,7 +24,7 @@ pub struct Variation {
 }
 
 /// All sounds of one switch, loaded into memory and ready to play.
-#[derive(Debug)]
+#[derive(Debug, PartialEq)]
 pub struct Switch {
     pub(crate) sounds: Vec<Sound>,
     /// Down and up for each key, by `Key::index`.

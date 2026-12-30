@@ -1696,6 +1696,7 @@ dependencies = [
  "anyhow",
  "eframe",
  "egui_kittest",
+ "klybbi-core",
  "klybbi-link",
  "raw-window-handle",
  "serde",

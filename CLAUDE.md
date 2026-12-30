@@ -15,12 +15,13 @@ Speed comes first: a key press must sound instant. Measure the delay before and 
   - `input.rs`: Raw Input. Which key was pressed is used at that moment to choose a sound, and never leaves the input thread.
   - `app.rs`: ties everything together on the main thread, which hears the keys. Nothing there may wait.
   - `audio.rs`: the audio thread and its callback. `output.rs`: the connection to the speakers.
+  - `switches.rs`: which switches there are, and which one is chosen. `sounds.rs`: loads them, and saves the user's own sounds in `Documents\Klybbi Sounds`. It has its own thread, because that is too slow for the main one.
   - `setup.rs`: answers the installer, for example when Klybbi is uninstalled. `startup.rs`: starting with Windows.
   - `tray.rs`: the icon near the clock. `link.rs`: starts the panel and talks to it. `config.rs`: saved settings.
   - `examples/measure_delay.rs`: measures the delay. Start the engine first.
 - `link/`: the messages between engine and panel.
 - `panel/`: the corner panel, its own program that closes completely. The engine starts it, so build both. The only part that may go online, and only for updates.
-  - `theme.rs`: colors, font and sizes. `widgets.rs`: the buttons, boxes and slider, as on the website, and the drawn switch. `panel.rs`: what is on the panel. Keep it as small as a menu. `window.rs`: where it opens. `updates.rs`: the only internet code. The engine runs it once a day with `--look`, without a window.
+  - `theme.rs`: colors, sizes and our font. For names in other languages it takes a font of Windows. `widgets.rs`: the buttons, boxes and slider, as on the website, and the drawn switch. `panel.rs`: what is on the panel. Keep it as small as a menu. `designer.rs`: the page with the sliders of a sound that the user makes. `window.rs`: where it opens. `updates.rs`: the only internet code. The engine runs it once a day with `--look`, without a window.
 - `installer/`: `build.ps1` makes the installer with Velopack. `licenses.ps1` collects the license texts of all libraries, and says when one is missing. `test.ps1` tries it, only on a PC without Klybbi, such as GitHub's. `pictures.py` draws the logo `klybbi.svg`, the icon `klybbi.ico` and `splash.gif`, which people see while it installs. `release-notes.md` is the text of the next release. Only give people programs that `build.ps1` made: others don't start on every PC, and have the builder's user name in them.
 - `profile-spec/`: the sound pack format (`FORMAT.md`), designed sounds and links (`DESIGN.md`), and test files. The website uses the same ones, so never change what an existing pack, design or link does.
 - `profiles/`: built-in sounds. Each folder is built into the app, and is listed in `CREDITS.md` with its license. `engine/examples/export_switches.rs` writes them for the website.

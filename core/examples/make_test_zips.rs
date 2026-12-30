@@ -63,6 +63,17 @@ down = ["click.wav"]
 down = ["click.wav"]
 "#;
 
+const DESIGN: &str = r#"
+[design]
+version = 1
+depth = 45
+click = 0
+body = 25
+spring = 4
+length = 45
+softness = 100
+"#;
+
 fn main() -> std::io::Result<()> {
     let folder = Path::new(env!("CARGO_MANIFEST_DIR")).join("../profile-spec/test-zips");
     for (name, bytes) in packs() {
@@ -122,6 +133,20 @@ fn packs() -> Vec<(&'static str, Vec<u8>)> {
         (
             "good/unknown-names",
             pack(&format!("{START}{UNKNOWN_NAMES}"), click),
+        ),
+        // The sound isn't what these sliders make, but it plays as it is.
+        ("good/designed", pack(&format!("{smallest}{DESIGN}"), click)),
+        // Older apps play these too, so newer ones must.
+        (
+            "good/newer-design",
+            pack(
+                &format!("{smallest}[design]\nversion = 2\nwarmth = 7\n"),
+                click,
+            ),
+        ),
+        (
+            "good/odd-design",
+            pack(&format!("{START}design = \"soft\"\n{DEFAULT}"), click),
         ),
         (
             "good/windows-text",

@@ -4,6 +4,7 @@
 // No console window. Debug builds keep it, to see messages.
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 
+mod designer;
 mod panel;
 mod theme;
 mod updates;
@@ -11,8 +12,7 @@ mod widgets;
 mod window;
 
 use eframe::egui::{
-    self, Context, Key, RawInput, Rect, Stroke, StrokeKind, Ui, ViewportBuilder, ViewportCommand,
-    vec2,
+    self, Context, Key, Stroke, StrokeKind, Ui, ViewportBuilder, ViewportCommand, vec2,
 };
 use eframe::{App, CreationContext, Frame, NativeOptions, Renderer};
 use klybbi_link::{Place, ToPanel, receive, send};
@@ -50,7 +50,7 @@ fn show() {
     };
 
     let mut panel = Panel::new(state);
-    let height = height_of(&mut panel);
+    let height = panel.measure();
     let options = NativeOptions {
         viewport: ViewportBuilder::default()
             .with_title("Klybbi")
@@ -97,19 +97,6 @@ fn tell(text: &str) {
             MB_OK | MB_ICONINFORMATION,
         )
     };
-}
-
-/// Lays the panel out once without a window, so the window has the right size at once.
-fn height_of(panel: &mut Panel) -> f32 {
-    let ctx = Context::default();
-    theme::install(&ctx);
-    let mut height = 0.0;
-    let input = RawInput {
-        screen_rect: Some(Rect::from_min_size(egui::Pos2::ZERO, vec2(WIDTH, 2_000.0))),
-        ..Default::default()
-    };
-    let _ = ctx.run_ui(input, |ui| height = panel.ui(ui));
-    height
 }
 
 /// The window in the corner of the screen.
@@ -197,7 +184,7 @@ impl Corner {
 impl App for Corner {
     fn logic(&mut self, ctx: &Context, _frame: &mut Frame) {
         while let Ok(ToPanel::Open { state, .. } | ToPanel::Changed(state)) = self.news.try_recv() {
-            self.panel.state = state;
+            self.panel.hear(state);
         }
         self.follow_update(ctx);
         self.follow_theme(ctx);
@@ -209,7 +196,8 @@ impl App for Corner {
             exit(0);
         }
         let height = self.panel.ui(ui);
-        for change in self.panel.changes.drain(..) {
+        theme::add_letters(ui.ctx(), self.panel.names());
+        for change in self.panel.take_changes() {
             // The engine has ended, so there is nothing left to control.
             if send(&mut stdout().lock(), &change).is_err() {
                 exit(0);

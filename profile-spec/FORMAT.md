@@ -66,6 +66,23 @@ volume_percent = 10
 
 The file is saved as UTF-8 text.
 
+## Sliders
+
+A sound that was designed in Klybbi also says which sliders made it, so people can change it later:
+
+```toml
+[design]
+version = 1
+depth = 45
+click = 0
+body = 25
+spring = 4
+length = 45
+softness = 38
+```
+
+All seven are needed, and `DESIGN.md` says what they mean. An app plays the sounds in the pack and never makes them again from the sliders, unless someone moves one. If anything in `[design]` is wrong or newer than the app, the pack still plays, but its sliders are left out with a note.
+
 ## Sounds for keys
 
 `[default]`, `[groups.<name>]` and `[keys.<name>]` all have the same fields, and each one is optional. Only `down` in `[default]` is needed, with at least one sound.

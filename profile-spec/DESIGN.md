@@ -17,7 +17,7 @@ Each value is a whole number from 0 to 100, always in this order.
 | `length` | Short and tight | Long and soft |
 | `softness` | Hard plastic | Cushioned |
 
-The result is a normal sound pack (see `FORMAT.md`), with its own sounds for Space, Enter, Backspace and letting go of a key.
+The result is a normal sound pack (see `FORMAT.md`), with its own sounds for Space, Enter, Backspace and letting go of a key. Its `[design]` holds the sliders, so people can change it later.
 
 `designs.json` has:
 

@@ -13,6 +13,7 @@ mod link;
 mod mail;
 mod output;
 mod setup;
+mod sounds;
 mod startup;
 mod switches;
 mod tray;
@@ -81,6 +82,7 @@ fn run() -> Result<()> {
 
     let folder = config::folder()?;
     let mut settings = Settings::load(&folder);
+    let mut missing = None;
     let profile = if let Some(switch) = switch {
         settings.switch = match builtin::id(&switch) {
             Some(id) => id.into(),
@@ -91,7 +93,10 @@ fn run() -> Result<()> {
     } else {
         // The sound pack may have been moved or deleted since the last time.
         switches::load(&settings.switch).or_else(|_| {
-            settings.switch = builtin::FIRST.into();
+            missing = Some(std::mem::replace(
+                &mut settings.switch,
+                builtin::FIRST.into(),
+            ));
             switches::load(&settings.switch)
         })?
     };
@@ -106,7 +111,7 @@ fn run() -> Result<()> {
     let window = input::create_window()?;
     let saver = Saver::start(folder)?;
     let mail = Mail::new(window);
-    let mut app = App::new(window, mail, settings, saver, profile, reports)?;
+    let mut app = App::new(window, mail, settings, saver, profile, missing, reports)?;
     app.open_panel_if_needed(updated);
     input::listen(window, app)?;
     input::run_messages()

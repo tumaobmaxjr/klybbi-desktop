@@ -29,6 +29,11 @@ pub struct State {
     pub release_sounds: bool,
     pub start_with_windows: bool,
     pub look_for_updates: bool,
+    /// The chosen sound has changes that couldn't be saved.
+    pub unsaved: bool,
+    /// How many messages from this panel the engine had heard. If the user did something after
+    /// that, this state must not undo it.
+    pub heard: u32,
 }
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
@@ -38,6 +43,20 @@ pub struct SwitchInfo {
     /// The real switch that was recorded, or empty.
     pub real: String,
     pub group: Group,
+    /// Not built in, but made or added by the user.
+    pub yours: bool,
+    /// The sliders that made it, in the order of `Design::values`.
+    pub design: Option<[u8; 6]>,
+}
+
+pub const LONGEST_NAME: usize = 60;
+
+/// The name of a sound as both sides show it, or `None` if nothing is left of what was typed.
+pub fn tidy(typed: &str) -> Option<String> {
+    let name: String = typed.chars().filter(|c| !c.is_control()).collect();
+    let name: String = name.trim().chars().take(LONGEST_NAME).collect();
+    let name = name.trim_end();
+    (!name.is_empty()).then(|| name.into())
 }
 
 /// Each group has its own color. The list of switches is in this order.
@@ -98,11 +117,22 @@ pub enum ToPanel {
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub enum ToEngine {
+    /// The last state came too late, so the panel needs a newer one. This is no message from
+    /// the user, and isn't counted in `heard`.
+    Again,
     /// Also ends "Mute for 1 hour".
     SetOn(bool),
     SetVolume(u8),
     /// Choose a switch by its `id`.
     Pick(String),
+    /// Makes a new sound that starts like the chosen switch, and chooses it.
+    NewSound,
+    /// The sliders of the sound with this id moved. It must be the chosen one.
+    ChangeSound(String, [u8; 6]),
+    /// The sound with this id has a new name.
+    RenameSound(String, String),
+    /// Puts the sound with this id in the Recycle Bin.
+    DeleteSound(String),
     /// The explanation for new users was read.
     Understood,
     MuteForAnHour,
@@ -150,6 +180,16 @@ mod tests {
             assert_eq!(receive(&mut line).unwrap(), Some(message));
         }
         assert_eq!(receive::<ToEngine>(&mut line).unwrap(), None);
+    }
+
+    #[test]
+    fn a_name_is_the_same_for_both_sides() {
+        assert_eq!(tidy(" Soft\n rain ").unwrap(), "Soft rain");
+        assert_eq!(tidy(" \n"), None);
+        assert_eq!(tidy(&"é".repeat(80)).unwrap().chars().count(), LONGEST_NAME);
+        let long = format!("{} rain", "é".repeat(LONGEST_NAME - 1));
+        let tidied = tidy(&long).unwrap();
+        assert_eq!(tidy(&tidied).unwrap(), tidied, "it stays the same");
     }
 
     #[test]

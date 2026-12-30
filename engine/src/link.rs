@@ -7,7 +7,7 @@
 use crate::app::News;
 use crate::mail::Mail;
 use anyhow::{Context, Result};
-use klybbi_link::{ToEngine, ToPanel, receive, send};
+use klybbi_link::{ToPanel, receive, send};
 use std::io::BufReader;
 use std::os::windows::process::CommandExt;
 use std::process::{Child, ChildStdout, Command, Stdio};
@@ -28,7 +28,7 @@ impl Panel {
         let _ = to_panel.send(first);
         let news = news.clone();
         std::thread::spawn(move || {
-            let result = run(messages, &news);
+            let result = run(messages, &news, number);
             news.send(News::PanelClosed(number));
             if let Err(error) = result {
                 crate::show_error(&format!("{error:#}"));
@@ -65,7 +65,7 @@ pub fn look_for_updates(news: &Mail<News>) {
 }
 
 /// Runs the panel until it closes.
-fn run(messages: Receiver<ToPanel>, news: &Mail<News>) -> Result<()> {
+fn run(messages: Receiver<ToPanel>, news: &Mail<News>, number: u64) -> Result<()> {
     let program = std::env::current_exe()?.with_file_name(PROGRAM);
     let mut child = Command::new(program)
         .stdin(Stdio::piped())
@@ -92,22 +92,14 @@ fn run(messages: Receiver<ToPanel>, news: &Mail<News>) -> Result<()> {
         drop(to_panel);
         end(child);
     });
-    listen(from_panel, news);
+    listen(from_panel, news, number);
     Ok(())
 }
 
-fn listen(from_panel: ChildStdout, news: &Mail<News>) {
+fn listen(from_panel: ChildStdout, news: &Mail<News>, number: u64) {
     let mut from_panel = BufReader::new(from_panel);
     while let Ok(Some(message)) = receive(&mut from_panel) {
-        match message {
-            // Loading takes a few milliseconds, so the main thread doesn't do it.
-            ToEngine::Pick(id) => {
-                if let Ok(profile) = crate::switches::load(&id) {
-                    news.send(News::Loaded(id, Box::new(profile)));
-                }
-            }
-            other => news.send(News::FromPanel(other)),
-        }
+        news.send(News::FromPanel(number, message));
     }
 }
 

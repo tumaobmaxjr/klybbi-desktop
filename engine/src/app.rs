@@ -6,11 +6,13 @@ use crate::config::{Saver, Settings};
 use crate::input::Handler;
 use crate::link::{Panel, look_for_updates};
 use crate::mail::{Mail, NEWS, OPEN_PANEL};
+use crate::sounds::{Job, Sounds};
+use crate::switches::{Switches, design};
 use crate::tray::Tray;
-use crate::{clock, setup, startup, switches};
+use crate::{clock, setup, startup};
 use anyhow::Result;
-use klybbi_core::{Key, Motion, Profile, Touch};
-use klybbi_link::{Place, State, SwitchInfo, ToEngine, ToPanel, Version};
+use klybbi_core::{Key, Motion, Profile, Switch, Touch};
+use klybbi_link::{Place, State, SwitchInfo, ToEngine, ToPanel, Version, tidy};
 use std::sync::Arc;
 use std::sync::mpsc::Receiver;
 use std::time::{Duration, Instant, SystemTime};
@@ -67,9 +69,31 @@ pub enum News {
     /// The newest version that is not this one, or empty.
     Newest(String),
     Exit,
-    /// A switch that was picked in the panel is ready.
-    Loaded(String, Box<Profile>),
-    FromPanel(ToEngine),
+    /// The job with this number picked or made a switch, and it is ready.
+    Loaded(u32, SwitchInfo, Arc<Switch>),
+    /// The user moved the sliders of a sound, and this is how it sounds now.
+    Slid(SwitchInfo, Arc<Switch>),
+    /// The job with this number deleted the switch with this id, or couldn't load it.
+    Gone(u32, String),
+    /// The job with this number couldn't load a switch, because another program uses its file.
+    Busy(u32),
+    /// What another thread read in the folder for the user's own sounds.
+    Looked(Vec<SwitchInfo>),
+    /// What is in that folder now.
+    Yours(Vec<SwitchInfo>),
+    /// The sound with this id has a new name.
+    Renamed(String, String),
+    /// A sound was saved. Its id is only another one if it had to go in another file.
+    Saved {
+        before: String,
+        now: String,
+    },
+    /// It tries again.
+    NotSaved(String),
+    /// The job with this number is done, and the news about it came before this.
+    Done(u32),
+    /// From the panel with this number.
+    FromPanel(u64, ToEngine),
     PanelClosed(u64),
 }
 
@@ -84,9 +108,17 @@ pub struct App {
     touch: Touch,
     audio: Audio,
     tray: Tray,
-    switches: Vec<SwitchInfo>,
+    sounds: Option<Sounds>,
+    /// The numbers of the last job and of the last one that is done.
+    jobs: u32,
+    done: u32,
+    switches: Switches,
     panel: Option<(u64, Panel)>,
     panels_opened: u64,
+    /// How many messages came from the open panel.
+    heard: u32,
+    /// The panel must hear something, but not before all jobs are done.
+    owes_news: bool,
     panel_closed: Option<Instant>,
     open_at_click: bool,
     /// What is left of the preview.
@@ -100,13 +132,12 @@ impl App {
         settings: Settings,
         saver: Saver,
         profile: Profile,
+        missing: Option<String>,
         measure: Option<rtrb::Producer<crate::audio::Report>>,
     ) -> Result<Self> {
-        let mut switches = switches::built_in()?;
-        if !switches.iter().any(|switch| switch.id == settings.switch) {
-            switches.push(switches::info(&settings.switch, &profile));
-        }
+        let switches = Switches::new(&settings.switch, &profile, missing)?;
         let switch = Arc::new(profile.switch);
+        let sounds = Sounds::start(&news, switches.chosen_id())?;
         let mut app = Self {
             window,
             tray: Tray::new(
@@ -123,13 +154,19 @@ impl App {
             muted_for_now: false,
             touch: Touch::new(Arc::clone(&switch), clock::now()),
             audio: Audio::start(switch, measure)?,
+            sounds: Some(sounds),
+            jobs: 0,
+            done: 0,
             switches,
             panel: None,
             panels_opened: 0,
+            heard: 0,
+            owes_news: false,
             panel_closed: None,
             open_at_click: false,
             preview: &[],
         };
+        app.work(Job::Look);
         app.show_icon();
         if setup::is_installed() {
             app.set_timer(UPDATE_TIMER, FIRST_LOOK_MS);
@@ -210,8 +247,70 @@ impl App {
                 self.tell_panel();
             }
             News::Exit => self.obey(ToEngine::Exit),
-            News::Loaded(id, profile) => self.change_switch(id, *profile),
-            News::FromPanel(message) => self.obey(message),
+            News::Loaded(job, info, switch) => {
+                self.change_switch(switch);
+                if self.switches.loaded(job, info) {
+                    self.tell_panel();
+                }
+                self.show_icon();
+                self.save();
+                self.play_preview();
+            }
+            News::Slid(info, switch) => {
+                self.change_switch(switch);
+                if self.switches.slid(info) {
+                    self.play_soon();
+                } else {
+                    self.play_preview();
+                }
+            }
+            News::Gone(job, id) => {
+                self.switches.remove(&id);
+                self.pick_instead(job);
+            }
+            News::Busy(job) => self.pick_instead(job),
+            News::Looked(sounds) => {
+                self.work(Job::Found(sounds));
+            }
+            News::Yours(yours) => {
+                self.switches.found(yours);
+                if let Some(id) = self.switches.back_again() {
+                    self.pick(id);
+                }
+                self.tell_panel();
+            }
+            News::Renamed(id, name) => {
+                self.switches.rename(&id, &name);
+                self.show_icon();
+            }
+            News::Saved { before, now } => {
+                if self.switches.saved(&before, &now) {
+                    self.save();
+                    self.tell_panel();
+                }
+                if before != now {
+                    // The old file is still there, so there are two sounds now.
+                    self.work(Job::Look);
+                }
+            }
+            News::NotSaved(id) => {
+                if self.switches.not_saved(&id) {
+                    self.tell_panel();
+                }
+            }
+            News::Done(job) => {
+                self.done = job;
+                if self.owes_news {
+                    self.tell_panel();
+                }
+            }
+            News::FromPanel(number, message) => {
+                let is_open = self.panel.as_ref().is_some_and(|(open, _)| *open == number);
+                if is_open && message != ToEngine::Again {
+                    self.heard += 1;
+                }
+                self.obey(message);
+            }
             News::PanelClosed(number) => {
                 if self.panel.as_ref().is_some_and(|(open, _)| *open == number) {
                     self.panel = None;
@@ -223,6 +322,10 @@ impl App {
 
     fn obey(&mut self, message: ToEngine) {
         match message {
+            ToEngine::Again => {
+                self.tell_panel();
+                return;
+            }
             ToEngine::SetOn(on) => {
                 self.set_on(on);
                 self.start_preview(SAMPLE);
@@ -237,8 +340,28 @@ impl App {
                 }
             }
             ToEngine::Understood => self.settings.understood = true,
-            // Comes back as `News::Loaded`.
-            ToEngine::Pick(_) => {}
+            // Loading takes a few milliseconds, so the main thread doesn't do it.
+            ToEngine::Pick(id) => self.pick(id),
+            ToEngine::NewSound => {
+                let job = self.work(Job::New(self.switches.first_design()));
+                self.switches.make(job);
+                self.tell_panel();
+            }
+            ToEngine::ChangeSound(id, sliders) => {
+                if let Some(design) = design(sliders) {
+                    self.work(Job::Change(id, design));
+                }
+            }
+            ToEngine::RenameSound(id, name) => {
+                if let Some(name) = tidy(&name) {
+                    self.work(Job::Rename(id, name));
+                }
+            }
+            ToEngine::DeleteSound(id) => {
+                self.work(Job::Delete(id));
+                // Perhaps it is still there.
+                self.tell_panel();
+            }
             ToEngine::MuteForAnHour => {
                 self.muted_for_now = true;
                 self.set_timer(HOUR_TIMER, HOUR_MS);
@@ -262,8 +385,11 @@ impl App {
                 self.tray.show_look_for_updates(on);
                 self.tell_panel();
             }
-            // SAFETY: only ends the message loop of this thread.
-            ToEngine::Exit => unsafe { PostQuitMessage(0) },
+            ToEngine::Exit => {
+                self.finish();
+                // SAFETY: only ends the message loop of this thread.
+                unsafe { PostQuitMessage(0) };
+            }
         }
         self.save();
     }
@@ -276,14 +402,60 @@ impl App {
         self.save();
     }
 
-    fn change_switch(&mut self, id: String, profile: Profile) {
-        let switch = Arc::new(profile.switch);
+    fn change_switch(&mut self, switch: Arc<Switch>) {
         self.touch.change_switch(Arc::clone(&switch));
         self.audio.change_switch(switch);
-        self.settings.switch = id;
-        self.show_icon();
+    }
+
+    fn play_preview(&mut self) {
+        // Without the panel, nobody picked it now.
+        if self.panel.is_some() {
+            self.start_preview(PREVIEW);
+        }
+    }
+
+    /// Klybbi ends. Waits until everything is saved.
+    fn finish(&mut self) {
+        self.sounds = None;
+        // The files of sounds with a new name got that name now.
+        while let Ok(news) = self.inbox.try_recv() {
+            if let News::Saved { before, now } = news {
+                self.switches.saved(&before, &now);
+            }
+        }
         self.save();
-        self.start_preview(PREVIEW);
+        self.saver = None;
+    }
+
+    fn pick(&mut self, id: String) {
+        let job = self.work(Job::Pick(id.clone()));
+        self.switches.pick(&id, job);
+    }
+
+    /// The job with this number has no switch.
+    fn pick_instead(&mut self, job: u32) {
+        if let Some(back) = self.switches.instead_of(job) {
+            self.pick(back);
+        }
+        self.tell_panel();
+    }
+
+    /// Returns the number of the job, which is also in the news about it.
+    fn work(&mut self, job: Job) -> u32 {
+        self.jobs += 1;
+        if let Some(sounds) = &self.sounds {
+            sounds.send(self.jobs, job);
+        }
+        self.jobs
+    }
+
+    /// While a slider moves, one press plays now and then. The last one plays with the sound
+    /// where the slider stopped.
+    fn play_soon(&mut self) {
+        if self.sounding() && self.preview.len() < SAMPLE.len() {
+            self.preview = SAMPLE;
+            self.set_timer(PREVIEW_TIMER, SLIDER_STOPPED_MS);
+        }
     }
 
     fn start_preview(&mut self, steps: &'static [Step]) {
@@ -306,12 +478,16 @@ impl App {
             return;
         }
         self.panels_opened += 1;
+        self.heard = 0;
         let first = ToPanel::Open {
             icon: icon.or_else(|| self.tray.place()),
             state: self.state(),
         };
         let panel = Panel::open(first, &self.news, self.panels_opened);
         self.panel = Some((self.panels_opened, panel));
+        self.work(Job::Look);
+        // Perhaps the last job wasn't done yet.
+        self.tell_panel();
     }
 
     fn state(&self) -> State {
@@ -321,30 +497,39 @@ impl App {
             on: self.settings.on,
             muted_for_now: self.muted_for_now,
             volume: self.settings.volume,
-            switch: self.settings.switch.clone(),
-            switches: self.switches.clone(),
+            switch: self.switches.chosen_id().into(),
+            switches: self.switches.all().to_vec(),
             first_time: !self.settings.understood,
             newer: newer.filter(|_| self.settings.look_for_updates),
             release_sounds: self.settings.release_sounds,
             start_with_windows: startup::is_on(),
             look_for_updates: self.settings.look_for_updates,
+            unsaved: self.switches.is_unsaved(),
+            heard: self.heard,
         }
     }
 
     /// Not needed after a change that the panel already shows by itself.
-    fn tell_panel(&self) {
-        if let Some((_, panel)) = &self.panel {
+    ///
+    /// If a job isn't done, the panel hears it after that. Then the list has everything that
+    /// the user did, and nothing on the panel jumps back.
+    fn tell_panel(&mut self) {
+        self.owes_news = self.done < self.jobs;
+        if let Some((_, panel)) = &self.panel
+            && !self.owes_news
+        {
             panel.send(ToPanel::Changed(self.state()));
         }
     }
 
     fn show_icon(&mut self) {
-        let chosen = self.switches.iter().find(|s| s.id == self.settings.switch);
-        let name = chosen.map_or("", |switch| &switch.name);
-        self.tray.show(self.sounding(), name);
+        let sounding = self.sounding();
+        let name = self.switches.chosen().map_or("", |switch| &switch.name);
+        self.tray.show(sounding, name);
     }
 
-    fn save(&self) {
+    fn save(&mut self) {
+        self.settings.switch = self.switches.last_choice().into();
         if let Some(saver) = &self.saver {
             saver.save(&self.settings);
         }
@@ -395,8 +580,8 @@ impl Handler for App {
             (WM_SETTINGCHANGE, _) => self.show_icon(),
             // Perhaps an installer asks Klybbi to end.
             (WM_CLOSE, _) => self.hear(News::Exit),
-            // Windows is closing. Dropping the saver waits until all is saved.
-            (WM_ENDSESSION, closing) if closing != 0 => self.saver = None,
+            // Windows is closing.
+            (WM_ENDSESSION, closing) if closing != 0 => self.finish(),
             _ => {}
         }
     }

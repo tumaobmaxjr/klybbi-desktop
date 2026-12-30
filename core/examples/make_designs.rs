@@ -17,6 +17,7 @@ fn main() -> std::io::Result<()> {
     };
     let starting_points = STARTING_POINTS.map(|(category, design)| {
         let values = sliders(design.values().map(|value| value.to_string()));
+        let category = category.name();
         format!("    {{ \"category\": \"{category}\", {values} }}")
     });
     let checks: Vec<_> = checked_designs()
@@ -45,8 +46,9 @@ fn main() -> std::io::Result<()> {
     if let Some(folder) = std::env::args_os().nth(1).map(PathBuf::from) {
         std::fs::create_dir_all(&folder)?;
         for (category, design) in STARTING_POINTS {
-            let pack = design.to_zip(&format!("Designed: {category}"), "Klybbi");
-            std::fs::write(folder.join(category).with_extension("zip"), pack)?;
+            let name = category.name();
+            let pack = design.to_zip(&format!("Designed: {name}"), "Klybbi");
+            std::fs::write(folder.join(name).with_extension("zip"), pack)?;
         }
     }
     Ok(())

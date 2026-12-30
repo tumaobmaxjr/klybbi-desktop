@@ -31,7 +31,7 @@ fn plays(profile: &Profile, key: &str, motion: Motion) -> (Vec<String>, f32, f32
 #[test]
 fn every_good_pack_loads() {
     let zips = zips("good");
-    assert_eq!(zips.len(), 5);
+    assert_eq!(zips.len(), 8);
     for path in zips {
         let pack = Profile::from_zip(&fs::read(&path).unwrap());
         assert!(pack.is_ok(), "{}: {:?}", path.display(), pack.err());
@@ -101,6 +101,20 @@ fn unknown_names_are_skipped_with_a_note() {
         assert!(pack.notes.iter().any(|note| note.contains(name)), "{name}");
     }
     assert!(good("everything").notes.is_empty());
+}
+
+#[test]
+fn a_pack_can_hold_the_sliders_that_made_it() {
+    let pack = good("designed");
+    let values = pack.design.unwrap().values();
+    assert_eq!(values, [45, 0, 25, 4, 45, 100]);
+    assert!(pack.notes.is_empty(), "{:?}", pack.notes);
+    assert!(!pack.is_only_its_design(), "it has another sound");
+    for name in ["newer-design", "odd-design"] {
+        let pack = good(name);
+        assert!(pack.design.is_none(), "{name}");
+        assert_eq!(pack.notes.len(), 1, "{name}: {:?}", pack.notes);
+    }
 }
 
 /// Packs come from strangers. Whatever is inside, loading must end with an answer.
